@@ -1,0 +1,12 @@
+3-30-300-index/
+ai-sustainable-routing/
+craf/
+TALEA_Green_Cells/
+bologna_green_corridors/data/
+bologna_green_corridors/__pycache__/
+bologna_green_corridors/*.pyc
+bologna_green_corridors/*.egg-info/
+bologna_green_corridors/build/
+bologna_green_corridors/dist/
+bologna_green_corridors/.venv/
+bologna_green_corridors/.pytest_cache/
