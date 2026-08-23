@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bgc"
+requires-python = ">=3.10"
+dependencies = [
+    "osmnx>=2.0",
+    "networkx>=3.0",
+    "geopandas>=0.14",
+    "shapely>=2.0",
+    "pandas>=2.0",
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+    "pulp>=2.8",
+    "pytest>=8.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

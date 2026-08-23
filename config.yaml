@@ -1,0 +1,13 @@
+# All tunable hyper-parameters for the pipeline
+paths:
+  osm_place: "Bologna, Italy"
+  osm_network_type: "walk"
+  graph_cache: "data/graph.graphml"
+  talea_grid: "data/external/talea/final_grid.geojson"
+  aree_stradali: "data/external/talea/aree-stradali.geojson"
+  uso_suolo: "data/external/talea/uso_suolo_bologna.geojson"
+  aree_statistiche: "data/external/talea/aree-statistiche.geojson"
+  popolazione: "data/external/talea/popolazione_per_area_statistica.csv"
+  csi_shapefile: "data/external/craf/csi.shp"
+  fragility_shapefile: "data/external/craf/new_fragility_classi.shp"
+  index_3_30_300: "data/external/index_3_30_300/bologna_3_30_300_stat_areas.csv"
