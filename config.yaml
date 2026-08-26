@@ -51,3 +51,18 @@ exclusions:
   square_description: "Tronco di intersezione tra strade a raso"
   square_area_threshold_m2: 7500
 
+# Welfare function
+welfare:
+  alpha_sweep: [0, 0.25, 0.5, 0.75, 0.9]
+  lambda_park_term: 1.0
+  vulnerability_levels: [0.8, 1.0, 1.25]
+  vulnerability_missing_fallback: "middle"
+
+# Weights for park quality formula
+park_quality:
+  weight_area: 0.6
+  weight_ndvi: 0.4
+
+# s0_z derivation from the 3-30-300 index
+service_level:
+  method: "mean_percentages"
