@@ -30,16 +30,14 @@ def build_terminals(green_areas, G, config_path="config.yaml"):
     Builds each park's terminals (graph nodes closest to its boundary)
     """
     config = _load_config(config_path)
-    simplify_tol_m = config.get("terminals", {}).get("boundary_simplify_m", 15)
+    graph_crs = ox.graph_to_gdfs(G, nodes=False).crs
 
-    edges = ox.graph_to_gdfs(G, nodes=False)
-    graph_crs = edges.crs
-    ga = green_areas.to_crs(graph_crs)
+    hulls = green_areas.to_crs(config["metric_crs"]).geometry.convex_hull
+    boundaries = hulls.simplify(config["terminals"]["boundary_simplify_m"]).to_crs(graph_crs)
 
     xs, ys, park_ids = [], [], []
-    for park_id, geom in zip(ga["park_id"], ga.geometry):
-        boundary = geom.convex_hull.simplify(simplify_tol_m).exterior
-        for x, y in boundary.coords:
+    for park_id, geom in zip(green_areas["park_id"], boundaries):
+        for x, y in geom.exterior.coords:
             xs.append(x)
             ys.append(y)
             park_ids.append(park_id)

@@ -3,6 +3,7 @@ paths:
   osm_place: "Bologna, Italy"
   osm_network_type: "walk"
   graph_cache: "data/graph.graphml"
+  buildings_cache: "data/buildings.geojson"
   talea_grid: "data/external/talea/final_grid.geojson"
   aree_stradali: "data/external/talea/aree-stradali.geojson"
   uso_suolo: "data/external/talea/uso_suolo_bologna.geojson"
@@ -11,3 +12,42 @@ paths:
   csi_shapefile: "data/external/craf/csi.shp"
   fragility_shapefile: "data/external/craf/new_fragility_classi.shp"
   index_3_30_300: "data/external/index_3_30_300/bologna_3_30_300_stat_areas.csv"
+
+# Projected CRS for anything measured in metres
+metric_crs: "EPSG:32632"
+
+# macro(z): density + lack-of-green weights, mirroring TALEA's macro_factor
+macro:
+  density_param: 0.5
+  green_param: 0.5
+
+# gamma (NDVI percentile above which an edge is already "green enough" to be free)
+free_edge:
+  gamma_percentile: 75
+  gamma_sensitivity_percentiles: [60, 90]
+
+# Delta_g / Delta_h: improvement impact per edge type placeholders, capped in code so g'_e/h'_e stay in the data's own range
+improvement:
+  delta_g_by_type:
+    default: 0.2
+  delta_h_by_type:
+    default: 0.3
+
+# How far a park's boundary is generalised before its corners are snapped to
+# graph nodes to become terminals
+terminals:
+  boundary_simplify_m: 15
+
+# Phase 1 generation parameters
+generation:
+  theta_grid: [0, 1, 2, 5, 10]
+  rho_penalty: 3
+  penalty_rounds: 5
+  k_nearest_parks: 8
+
+# m_e: candidate-edge exclusion
+exclusions:
+  excluded_highway_tags: ["motorway", "motorway_link", "trunk", "trunk_link"]
+  square_description: "Tronco di intersezione tra strade a raso"
+  square_area_threshold_m2: 7500
+
