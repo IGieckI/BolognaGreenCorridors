@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Bologna Green Corridors</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>Bologna Green Corridors</h1>
+          <p class="subtitle">Interactive corridor selection explorer</p>
+        </div>
+      </div>
+      <div id="metrics" class="metrics"></div>
+    </header>
+
+    <aside id="sidebar">
+      <section class="panel">
+        <h2>Plan</h2>
+
+        <div class="control" id="gamma-control">
+          <label>Free-edge threshold &gamma; <span id="gamma-value" class="value-box">&mdash;</span></label>
+          <div id="gamma-buttons" class="button-row"></div>
+          <p class="hint">Which edges count as already green. Each percentile has its own pre-built corridor pool, so switching reloads the pool and the map.</p>
+        </div>
+
+        <div class="control">
+          <label for="mode">Mode</label>
+          <div id="mode-buttons" class="button-row">
+            <button class="mode-btn active" data-mode="greedy">Optimize</button>
+            <button class="mode-btn" data-mode="do_nothing">Do nothing</button>
+            <button class="mode-btn" data-mode="random">Random</button>
+            <button class="mode-btn" data-mode="hottest">Hottest edges</button>
+          </div>
+        </div>
+
+        <div class="control" id="alpha-control">
+          <label for="alpha">Fairness &alpha; <span id="alpha-value" class="value-box">0.00</span></label>
+          <input type="range" id="alpha" min="0" max="0.9" step="0.05" value="0" />
+          <p class="hint">0 = pure efficiency &middot; 0.9 = near max&ndash;min fairness</p>
+        </div>
+
+        <div class="control" id="budget-control">
+          <label for="budget">Budget B <span id="budget-value" class="value-box">&mdash;</span></label>
+          <input type="range" id="budget" min="0" max="1" step="1" value="0" />
+          <p class="hint">Bigger budgets fund more corridors and take longer to solve.</p>
+        </div>
+
+        <div class="control" id="lambda-control">
+          <label for="lambda">Park weight &lambda; <span id="lambda-value" class="value-box">1.00</span></label>
+          <input type="range" id="lambda" min="0" max="3" step="0.1" value="1" />
+        </div>
+
+        <button id="solve-btn" class="primary-btn">Solve</button>
+        <p id="solve-status" class="hint"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Layers</h2>
+        <div class="toggle-list">
+          <label class="toggle"><input type="checkbox" id="layer-network" checked /><span class="swatch" data-swatch="base"></span> Street network</label>
+          <label class="toggle"><input type="checkbox" id="layer-nodes" /><span class="swatch" data-swatch="node"></span> Network nodes <span class="muted">(24k)</span></label>
+          <label class="toggle"><input type="checkbox" id="layer-candidates" /><span class="swatch" data-swatch="candidate"></span> Candidate edges</label>
+          <label class="toggle"><input type="checkbox" id="layer-free" checked /><span class="swatch" data-swatch="free"></span> Already-green (free) edges</label>
+          <label class="toggle"><input type="checkbox" id="layer-parks" checked /><span class="swatch" data-swatch="park"></span> Green areas</label>
+          <label class="toggle"><input type="checkbox" id="layer-terminals" /><span class="swatch" data-swatch="terminal"></span> Terminals</label>
+          <label class="toggle"><input type="checkbox" id="layer-plan" checked /><span class="swatch" data-swatch="plan"></span><span class="swatch swatch-dashed" data-swatch="planFree"></span> Proposed corridors <span class="muted">(bought / free)</span></label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Exclusions</h2>
+        <div class="toggle-list">
+          <label class="toggle"><input type="checkbox" id="excl-squares" checked /><span class="swatch" data-swatch="square"></span> Large squares</label>
+          <label class="toggle"><input type="checkbox" id="excl-buildings" checked /><span class="swatch" data-swatch="building"></span> Building footprints</label>
+        </div>
+        <p class="hint">Checked: drawn on the map, and Solve may fund them. Unchecked: hidden, and every corridor that needs work on one is dropped from the pool. The hottest-edges baseline always follows the model's own m_e.</p>
+      </section>
+
+      <section class="panel" id="analysis-panel">
+        <h2>Analysis</h2>
+
+        <div class="control">
+          <button id="sweep-btn" class="secondary-btn">Run &alpha; sweep</button>
+          <p class="hint">Solves at every &alpha; in the sweep at the current budget, then reports what fairness cost and which areas it moved money to.</p>
+          <div id="sweep-out" class="analysis-out"></div>
+        </div>
+
+        <div class="control">
+          <label for="ntop">Exact check: top <span id="ntop-value" class="value-box">150</span> corridors</label>
+          <input type="range" id="ntop" min="10" max="300" step="10" value="150" />
+          <button id="exact-btn" class="secondary-btn">Run exact check</button>
+          <p class="hint">CBC cannot take the whole pool, so it solves the best-value subset exactly and measures greedy against it <em>on that subset</em>.</p>
+          <div id="exact-out" class="analysis-out"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="about-panel">
+        <h2>About this pool</h2>
+        <p class="hint" id="about-text">Loading&hellip;</p>
+      </section>
+    </aside>
+
+    <main id="map"></main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

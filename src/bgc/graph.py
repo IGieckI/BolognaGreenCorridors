@@ -213,6 +213,15 @@ def apply_improvements(G, config_path="config.yaml"):
         g_e, h_e, length = d.get("g_e"), d.get("h_e"), d.get("length", 0.0)
         has_grid_data = g_e is not None and h_e is not None and not (np.isnan(g_e) or np.isnan(h_e))
 
+        # The free-edge rule zeroes c_e in place, so the untouched cost is kept
+        # aside the first time through and the cost is rebuilt from it on every
+        # call. Without this, applying the rule again at a different gamma leaves
+        # an edge that is no longer free sitting at zero -- costless and, because
+        # micro(e) is recomputed, benefit-bearing.
+        if "c_e_base" not in d:
+            d["c_e_base"] = d.get("c_e", 0.0)
+        d["c_e"] = d["c_e_base"]
+
         if not has_grid_data:
             micro[key] = 0.0
             continue

@@ -66,3 +66,43 @@ park_quality:
 # s0_z derivation from the 3-30-300 index
 service_level:
   method: "mean_percentages"
+
+
+
+
+# c_e: cost per unit length by OSM edge type, in relative units -- cheapest = 1.
+# Ratio grounded in the RER 2026 public-works price list (data/external/other/
+# "Prezzario RER 2026.xlsx", sheet RER_2026_2): narrow edges (footway/pedestrian/path/cycleway)
+# get a shrub/hedge-scale intervention (code A21.007, ~5-20EUR/unit, mid ~12.5EUR);
+# wider edges (residential/service/default) get a standard street-tree intervention
+# (code A21.013, ~280-600EUR/tree, mid ~440EUR, cross-checked against the Comune di
+# Bologna's actually-paid 572EUR/tree). Converting "per unit/tree" to "per metre of
+# edge" needs an assumed planting spacing -- the one unsourced number left in this
+# model: shrubs at 1/m (continuous hedge) -> ~12.5EUR/m, street trees at 1 per 8m
+# (typical urban spacing) -> ~55EUR/m. Ratio: 55/12.5 ~= 4.4, cheapest fixed at 1.
+unit_costs:
+  footway: 1.0
+  pedestrian: 1.0
+  path: 1.0
+  cycleway: 1.0
+  residential: 4.4
+  service: 4.4
+  default: 4.4
+
+# scripts/run_pipeline.py driver settings (Commit 21)
+pipeline:
+  exact_check_max_pool: 300  # skip the exact MIP check above this pool size (CBC would be too slow)
+  gamma_sensitivity_alpha: 0.5  # the fixed representative alpha used for the gamma sensitivity rerun
+
+# webapp/app.py interactive explorer. Its startup corridor pool is a smaller,
+# interactive-speed demo subset of the real |P|=649 parks, NOT the full
+# research-grade pool scripts/run_pipeline.py generates -- see webapp/app.py.
+webapp:
+  n_parks: 150          # top parks by q_p used to build the demo pool
+  k_nearest_parks: 6
+  theta_grid: [0, 3, 8]
+  penalty_rounds: 2
+  pool_cache: "data/webapp_pool_cache.pkl"
+  # Square/building edge sets, re-derived from the same rules as m_e so the two
+  # can be toggled independently in the UI (webapp/app.py::load_exclusion_sets).
+  exclusions_cache: "data/webapp_exclusions.pkl"

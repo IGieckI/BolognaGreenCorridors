@@ -126,4 +126,6 @@ def compute_park_quality(green_areas, config_path="config.yaml"):
     ndvi_norm = (ndvi - ndvi.min()) / (ndvi.max() - ndvi.min())
 
     q_p = weights["weight_area"] * area_norm + weights["weight_ndvi"] * ndvi_norm
-    return dict(zip(green_areas["park_id"], q_p))
+    # One park has no NDVI in the source. Leave it out rather than invent a value,
+    # the same way edges with no TALEA grid data are left out
+    return {p: score for p, score in zip(green_areas["park_id"], q_p) if score == score}

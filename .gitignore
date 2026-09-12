@@ -9,3 +9,23 @@ build/
 dist/
 .venv/
 .pytest_cache/
+
+# OSMnx's own HTTP response cache (regenerable Overpass API JSON blobs)
+/cache/
+# regenerable webapp demo-pool cache (rebuilt automatically on first run if missing)
+data/webapp_pool_cache.pkl
+# regenerable report pool cache (~49MB, rebuilt by scripts/report_stage1_pool.py)
+data/outputs/report_pool.pkl
+data/outputs/b_by_alpha.pkl
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+
+/tests
+PLAN.md
+CLAUDE.md
+last_log.md
+PreviousChatNotes.md
+propose.tex

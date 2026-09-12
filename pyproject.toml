@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bgc"
+version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
     "osmnx>=2.0",
@@ -14,6 +15,8 @@ dependencies = [
     "numpy>=1.26",
     "pyyaml>=6.0",
     "pulp>=2.8",
+    "scikit-learn>=1.3",
+    "flask>=3.0",
     "pytest>=8.0"
 ]
 

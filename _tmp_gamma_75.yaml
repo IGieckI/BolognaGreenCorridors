@@ -1,0 +1,81 @@
+exclusions:
+  excluded_highway_tags:
+  - motorway
+  - motorway_link
+  - trunk
+  - trunk_link
+  square_area_threshold_m2: 7500
+  square_description: Tronco di intersezione tra strade a raso
+free_edge:
+  gamma_percentile: 75
+  gamma_sensitivity_percentiles:
+  - 60
+  - 90
+generation:
+  k_nearest_parks: 8
+  penalty_rounds: 2
+  rho_penalty: 3
+  theta_grid: &id001
+  - 0
+  - 3
+  - 8
+improvement:
+  delta_g_by_type:
+    default: 0.2
+  delta_h_by_type:
+    default: 0.3
+macro:
+  density_param: 0.5
+  green_param: 0.5
+metric_crs: EPSG:32632
+park_quality:
+  weight_area: 0.6
+  weight_ndvi: 0.4
+paths:
+  aree_statistiche: data/external/talea/aree-statistiche.geojson
+  aree_stradali: data/external/talea/aree-stradali.geojson
+  buildings_cache: data/buildings.geojson
+  csi_shapefile: data/external/craf/csi.shp
+  fragility_shapefile: data/external/craf/new_fragility_classi.shp
+  graph_cache: data/graph.graphml
+  index_3_30_300: data/external/index_3_30_300/bologna_3_30_300_stat_areas.csv
+  osm_network_type: walk
+  osm_place: Bologna, Italy
+  popolazione: data/external/talea/popolazione_per_area_statistica.csv
+  talea_grid: data/external/talea/final_grid.geojson
+  uso_suolo: data/external/talea/uso_suolo_bologna.geojson
+pipeline:
+  exact_check_max_pool: 300
+  gamma_sensitivity_alpha: 0.5
+service_level:
+  method: mean_percentages
+terminals:
+  boundary_simplify_m: 15
+unit_costs:
+  cycleway: 1.0
+  default: 4.4
+  footway: 1.0
+  path: 1.0
+  pedestrian: 1.0
+  residential: 4.4
+  service: 4.4
+webapp:
+  exclusions_cache: data/webapp_exclusions.pkl
+  k_nearest_parks: 6
+  n_parks: 150
+  penalty_rounds: 2
+  pool_cache: data/webapp_pool_cache.pkl
+  theta_grid: *id001
+welfare:
+  alpha_sweep:
+  - 0
+  - 0.25
+  - 0.5
+  - 0.75
+  - 0.9
+  lambda_park_term: 1.0
+  vulnerability_levels:
+  - 0.8
+  - 1.0
+  - 1.25
+  vulnerability_missing_fallback: middle
