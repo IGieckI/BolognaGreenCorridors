@@ -34,6 +34,10 @@ def U_alpha(y, alpha):
     unit counts the same wherever it lands, and the closer alpha gets to 1 the
     less an extra unit is worth to an area that already has plenty)
     """
+    # Outside [0, 1) the shape breaks: at 1 every level is worth the same, and
+    # past 1 more service is worth less, which is the opposite of the model
+    if not (0 <= alpha < 1):
+        raise ValueError(f"alpha must be in [0, 1), got {alpha}")
     return max(y, 0.0) ** (1 - alpha)
 
 
@@ -51,8 +55,10 @@ def W_alpha(alpha, areas, s0, macro, b, v, pop, q=None, u_p=None, lam=1.0):
         level = y_z(s0.get(z, 0.0), macro.get(z, 0.0), b.get(z, 0.0), v_z)
         total += pop_z * v_z * U_alpha(level, alpha)
 
-    # u_p is 1 for a park at the end of a funded corridor
+    # u_p is 1 for a park at the end of a funded corridor, so only those parks
+    # are worth summing: running over every park instead multiplies the unreached
+    # ones by 0, which turns a single missing q_p into a NaN for the whole plan
     if q and u_p:
-        total += lam * sum(q[p] * u_p.get(p, 0) for p in q)
+        total += lam * sum(q.get(p, 0.0) * reached for p, reached in u_p.items())
 
     return total
