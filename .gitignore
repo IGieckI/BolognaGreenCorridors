@@ -8,9 +8,13 @@ __pycache__/
 *.egg-info/
 .venv/
 .pytest_cache/
-data/webapp_pool_cache.pkl
+data/webapp_pool_cache*.pkl
+data/graph.graphml
+data/buildings.geojson
 data/outputs/report_pool.pkl
 data/outputs/b_by_alpha.pkl
 *.aux
 *.log
 *.out
+_tmp_gamma_*.yaml
+FinalReport.pdf
