@@ -1,26 +1,18 @@
 \section{Results}
 \label{sec:results}
 
-This section reports the experiments. Section~\ref{sec:results-setup} describes the setup and chooses
-the budget. Section~\ref{sec:results-alpha} moves the fairness parameter $\alpha$, which is the main
-experiment. The following sections look at the budget, the baselines and the exact check, the
-ethical weak points of Section~\ref{sec:ethics}, and the sensitivity of the results to two free
-choices of the model.
-
 \subsection{Setup and budget calibration}
 \label{sec:results-setup}
 
-All results come from a single generated pool of corridors. So every plan is chosen from the same
-candidate routes, and any difference between plans comes from the selection objective and not from
-the generator. A full run with the default values of \texttt{config.yaml}
-($\theta \in \{0, 1, 2, 5, 10\}$, 5 penalty rounds, $k = 8$) takes several hours, so generation ran at a
-reduced and declared scope: $\theta \in \{\genTheta\}$, $\genRounds$ penalty rounds, $\rho = \genRho$,
-and each park linked only to its $k = \genK$ nearest parks. This gives \nParkPairs{} park pairs and a
-pool of $|\mathcal{C}| = \poolSize$ corridors over the real network of \nParks{} parks and
-\nEdgesGraph{} edges. The park graph $H$ has $\nParksH$ nodes and $\nCompH$ connected components. It
-is therefore not a single connected structure, which limits how far a chain of corridors can reach.
-The free-edge threshold is $\gamma = \gammaVal$, and all $\nAreasUsable$ areas have the values that
-the welfare function needs.
+All plans are chosen from one generated pool of corridors, so any difference between them comes from
+the selection objective and not from the generator. A full run with the defaults of
+\texttt{config.yaml} ($\theta \in \{0, 1, 2, 5, 10\}$, 5 penalty rounds, $k = 8$) takes several hours,
+so generation ran at a reduced, declared scope: $\theta \in \{\genTheta\}$, $\genRounds$ penalty
+rounds, $\rho = \genRho$ and $k = \genK$. This gives \nParkPairs{} park pairs and a pool of
+$|\mathcal{C}| = \poolSize$ corridors over \nParks{} parks and \nEdgesGraph{} edges. The park graph
+$H$ has $\nParksH$ nodes and $\nCompH$ connected components, so chains of corridors cannot reach
+everywhere. The free-edge threshold is $\gamma = \gammaVal$, and all $\nAreasUsable$ areas have the
+values that the welfare function needs.
 
 \begin{table}[ht]
 \centering
@@ -30,22 +22,20 @@ and cost are in relative units, where 1 is the cheapest intervention.}
 \label{tab:budget}
 \end{table}
 
-The useful range of $B$ goes from the cost of the cheapest single corridor ($\budgetLow$)
-to the cost of funding every candidate edge ($\budgetHigh$). Table~\ref{tab:budget} tests four
-budgets at the low end of this range, and two things are already clear. First, the greedy spends
-almost all of its budget (\budgetSmallCost{} of \budgetSmallB{} at the smallest budget,
-\budgetLargeCost{} of \budgetLargeB{} at the largest). So the limit is the money, not a lack of good
-corridors in the pool. Second, benefit grows almost linearly with money: a \budgetFactor-fold budget
-gives a \benefitFactor-fold benefit (from \budgetSmallTB{} to \budgetLargeTB{}). There are no
-diminishing returns yet, which means that every budget tested is far below the point where the model
-runs out of valuable work. All the following experiments use $B = \budgetUsed$, the smallest of the
-four budgets, where the trade-offs are strongest.
+The useful range of $B$ goes from the cheapest single corridor ($\budgetLow$) to funding every
+candidate edge ($\budgetHigh$), and Table~\ref{tab:budget} tests four budgets at its low end. The
+greedy spends almost all of each budget (\budgetSmallCost{} of \budgetSmallB{} at the smallest,
+\budgetLargeCost{} of \budgetLargeB{} at the largest), so the limit is the money. Benefit grows almost
+linearly with money (a \budgetFactor-fold budget gives a \benefitFactor-fold benefit, from
+\budgetSmallTB{} to \budgetLargeTB{}), so every budget tested is far below the point where valuable
+work runs out. The following experiments use $B = \budgetUsed$, the smallest budget, where the
+trade-offs are strongest.
 
 \subsection{\texorpdfstring{The $\alpha$ sweep}{The alpha sweep}}
 \label{sec:results-alpha}
 
-Table~\ref{tab:alpha} shows the same pipeline run with five values of $\alpha$, with everything else
-fixed. This is the main experiment: the only difference between the rows is the ethical parameter.
+Table~\ref{tab:alpha} is the main experiment: the same pipeline run with five values of $\alpha$, with
+everything else fixed.
 
 \begin{table}[ht]
 \centering
@@ -56,45 +46,33 @@ increments $b_z$ that the plan delivers and on the final levels $s^0_z + b_z$.}
 \label{tab:alpha}
 \end{table}
 
-\paragraph{The parameter changes the plan, but very little.} Five values of $\alpha$ produce only
-\nDistinctPlans{} distinct plans. At $\alpha \in \{0, 0.25\}$ the greedy funds
-\aZeroCorridors{} corridors over \aZeroEdges{} edges, for a total benefit of \aZeroTB{}. From
-$\alpha = 0.5$ upward it funds a different set of \aHighCorridors{} corridors over \aHighEdges{}
-edges. This plan spends less (\aHighCost{} instead of \aZeroCost{}) and delivers \aHighTB{}. The
-price of fairness is \pofPct\%, and it stays the same from $\alpha = 0.5$ to $\alpha = \alphaHigh$:
-moving the objective from a moderate extra weight for the worse off to almost the difference principle
-changes nothing more.
+\paragraph{The parameter changes the plan, but very little.} Five values of $\alpha$ give only
+\nDistinctPlans{} distinct plans. At $\alpha \in \{0, 0.25\}$ the greedy funds \aZeroCorridors{}
+corridors over \aZeroEdges{} edges, with a total benefit of \aZeroTB{}. From $\alpha = 0.5$ upward it
+funds a different set of \aHighCorridors{} corridors over \aHighEdges{} edges, spending \aHighCost{}
+instead of \aZeroCost{} and delivering \aHighTB{}. The price of fairness is \pofPct\%, unchanged from
+$\alpha = 0.5$ to $\alpha = \alphaHigh$.
 
-\paragraph{And it does not reduce inequality.} The Gini index of the benefit increments is
-\giniIncZero{} at $\alpha = 0$ and \giniIncHigh{} at $\alpha = \alphaHigh$, so it gets very slightly
-worse. The min--max ratio on increments cannot be computed for any plan, because at least one
-area always receives exactly zero, and in this case the implementation returns no value instead of infinity. So,
-across its full range, the main ethical parameter of the project gives up \pofPct\% of the total
-benefit and brings no measurable reduction in inequality.
+\paragraph{And it does not reduce inequality.} The Gini index of the increments goes from
+\giniIncZero{} at $\alpha = 0$ to \giniIncHigh{} at $\alpha = \alphaHigh$, slightly worse. The min--max
+ratio on increments is undefined for every plan, because at least one area always receives zero.
 
-\paragraph{Why: connectivity concentrates the benefit.} Table~\ref{tab:shape} explains this result.
-At this budget every plan gives a positive benefit to only \textbf{\areasServed{} of the
-\nAreasUsable} areas, and \textbf{\topShareZero\% of all the benefit goes to one of them}. A corridor
-is a thin line across the city, and \aZeroCorridors{} corridors that share \sharedCostMin--\sharedCostMax\%
-of their cost form one small connected cluster, not \aZeroCorridors{} separate interventions.
-Figure~\ref{fig:plansmap} shows this: at $\alpha = 0$ and at $\alpha = \alphaHigh$ the plan is the
-same small spot in the same part of Bologna. With \areasAtZero{} areas at zero, the Gini index is
-dominated by the zeros, and no reweighting among the \areasServed{} areas that receive
-something can change it. Connectivity first decides how many areas can be served, and only then does the
-fairness parameter decide which ones.
-
-The parameter even pushes in the wrong direction. The largest single recipient takes \topShareZero\%
-of the benefit at $\alpha = 0$ and \textbf{\topShareHigh\% at $\alpha = \alphaHigh$}. Since the
-receiving areas are practically fixed, the only thing the extra weight for the worse off can do is move more
-effort towards the worst-scoring of the \areasServed{} reachable areas, and that is the area that
-already receives most of the plan.
+\paragraph{Why: connectivity concentrates the benefit.} Every plan gives a positive benefit to only
+\textbf{\areasServed{} of the \nAreasUsable} areas, and \textbf{\topShareZero\% of the benefit goes to
+one of them} (Table~\ref{tab:shape}). \aZeroCorridors{} corridors that share
+\sharedCostMin--\sharedCostMax\% of their cost form one small connected cluster, the same spot of
+Bologna at both ends of the sweep (Figure~\ref{fig:plansmap}). With \areasAtZero{} areas at zero, the
+Gini index is dominated by the zeros, and no reweighting among the \areasServed{} served areas can
+change it. Connectivity decides how many areas can be served, and $\alpha$ only decides which. It even
+pushes the wrong way: the share of the largest recipient rises from \topShareZero\% to
+\textbf{\topShareHigh\%}, because the extra weight for the worse off can only move effort towards the
+worst-scoring reachable area, which already receives most of the plan.
 
 \begin{table}[ht]
 \centering
 \input{data/outputs/tab_shape}
-\caption{The shape of each plan: how much street it improves, how much of its cost is on segments
-shared between corridors, how many areas receive a strictly positive benefit, and what share of its
-segments were already green and therefore free.}
+\caption{The shape of each plan: street improved, share of cost on segments shared between corridors,
+areas with a strictly positive benefit, and share of segments that were already green and free.}
 \label{tab:shape}
 \end{table}
 
@@ -102,57 +80,47 @@ segments were already green and therefore free.}
 \centering
 \includegraphics[width=\textwidth]{fig_plans_map.png}
 \caption{The funded plan at $\alpha = 0$ (left) and $\alpha = \alphaHigh$ (right), with
-$B = \budgetUsed$. Same code, same budget, same pool: only the ethical parameter is different.}
+$B = \budgetUsed$. Same code, budget and pool: only the ethical parameter is different.}
 \label{fig:plansmap}
 \end{figure}
 
-\paragraph{Who pays for the fairer plan.} The price of fairness says how much benefit is lost, but
-not who loses it. Comparing the benefit of each area under the two plans
-(Figure~\ref{fig:wherelossfalls}) shows how little room the parameter has. Of the \lossAreasTotal{}
-areas reached by either plan, \textbf{\lossNumLosers{} loses and \lossNumGainers{} gains}, and
-\lossNumUnchanged{} does not change. So, in a city of \nAreasUsable{} areas, the whole effect of
-moving from a utilitarian objective to one close to the difference principle is a transfer between two
-neighbourhoods. The losing area gives up more ($\lossWorst$ in $b_z$) than the winning area receives
-($\lossBest$), and this difference is the \pofPct\% price of fairness.
+\paragraph{Who pays for the fairer plan.} Of the \lossAreasTotal{} areas reached by either plan,
+\textbf{\lossNumLosers{} loses and \lossNumGainers{} gains}, and \lossNumUnchanged{} does not change
+(Figure~\ref{fig:wherelossfalls}). So the whole effect of moving from a utilitarian objective to one
+close to the difference principle is a transfer between two neighbourhoods. The losing area gives up
+more ($\lossWorst$ in $b_z$) than the winning area receives ($\lossBest$), and this difference is the
+price of fairness.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.70\textwidth]{fig_where_loss_falls.png}
+\includegraphics[width=0.65\textwidth]{fig_where_loss_falls.png}
 \caption{Change in the benefit $b_z$ of each area between the $\alpha = 0$ and the
 $\alpha = \alphaHigh$ plans. Every area not shown receives zero under both plans.}
 \label{fig:wherelossfalls}
 \end{figure}
 
-\paragraph{Every plan is more unequal than doing nothing.} On final service levels, instead of
-increments, doing nothing gives a Gini index of \doNothingGiniLev{} and a min--max ratio of
-\doNothingMinMax{}. Every greedy plan is worse on both: the Gini index is \giniLevZero{} at both ends
-of the sweep, and the min--max ratio goes from \minMaxLevZero{} at $\alpha = 0$ to \minMaxLevHigh{} at
-$\alpha = \alphaHigh$. Because the plan concentrates its benefit, it increases the gap between the
-best-served and the worst-served parts of the city, and on the min--max ratio the gap grows slightly
-more at high $\alpha$. So, at this budget, a model built to study equity produces plans that
-are all slightly less equal by its own measures.
+\paragraph{Every plan is more unequal than doing nothing.} On final service levels, doing nothing
+gives a Gini index of \doNothingGiniLev{} and a min--max ratio of \doNothingMinMax{}. Every greedy plan
+is worse on both: the Gini index is \giniLevZero{} at both ends of the sweep, and the min--max ratio
+goes from \minMaxLevZero{} to \minMaxLevHigh{}. By concentrating its benefit, the plan widens the gap
+between the best- and the worst-served parts of the city.
 
 \subsection{What actually increases coverage: the budget}
 \label{sec:results-budget}
 
-If $\alpha$ cannot spread the benefit, something else must, and Table~\ref{tab:budget} shows what.
-When the budget grows \budgetFactor{} times, the Gini index of increments falls steadily from
-\budgetGiniLow{} to \budgetGiniHigh{}, the number of areas with a positive benefit rises from
+When the budget grows \budgetFactor{} times (Table~\ref{tab:budget}), the Gini index of increments
+falls from \budgetGiniLow{} to \budgetGiniHigh{}, the areas with a positive benefit rise from
 \textbf{\budgetAreasLow{} to \budgetAreasHigh}, and the share of the largest recipient falls from
-\budgetTopLow\% to \budgetTopHigh\%. All of these changes go in the direction that $\alpha$ was
-supposed to produce and did not. Figure~\ref{fig:budgetmap} shows the city at both ends.
-
-This does not match the question the project started with. That question was: how should we
-weigh the worse off against the total? The experiment shows that, at realistic budgets, this
-question matters very little. The real question is whether the budget is large enough to reach more
-than a few neighbourhoods. A planner who raised $\alpha$ to show a commitment to equity, but left
-$B$ unchanged, would make the plan look fairer without making it fairer.
+\budgetTopLow\% to \budgetTopHigh\% (Figure~\ref{fig:budgetmap}). Every change goes in the direction
+that $\alpha$ was supposed to produce. At realistic budgets, how to weigh the worse off against the
+total matters little; what matters is whether the budget reaches more than a few neighbourhoods. A
+planner who raised $\alpha$ but left $B$ unchanged would make the plan look fairer without making it
+fairer.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{fig_budget_map.png}
-\caption{The $\alpha = 0$ plan at the smallest and at the largest budget of the sweep. Coverage
-depends on the money, not on the choice of objective.}
+\caption{The $\alpha = 0$ plan at the smallest and at the largest budget of the sweep.}
 \label{fig:budgetmap}
 \end{figure}
 
@@ -167,65 +135,42 @@ are the areas that receive a strictly positive benefit.}
 \label{tab:baselines}
 \end{table}
 
-Table~\ref{tab:baselines} compares the greedy with the baselines. The greedy is clearly the best at
-turning budget into benefit: \aZeroTB{} against \randTB{} for random corridors from the same pool
-(+\greedyOverRandomPct\%) and \heatTB{} for the heat-greedy rule (+\greedyOverHeatPct\%). The greedy
-and the random baseline both serve the same \areasServed{} areas, so coverage is fixed by the
-structure of the pool and not by the selection rule.
+The greedy is the best at turning budget into benefit (Table~\ref{tab:baselines}): \aZeroTB{} against
+\randTB{} for random corridors from the same pool (+\greedyOverRandomPct\%) and \heatTB{} for the
+heat-greedy rule (+\greedyOverHeatPct\%). The greedy and the random baseline serve the same
+\areasServed{} areas, so coverage is fixed by the pool and not by the selection rule.
 
-\paragraph{The heat-greedy baseline.} This is the most useful comparison, because it is the only
-plan that does not have to be connected. With the same budget it gives a positive benefit to
-\textbf{\heatAreas{} areas instead of \areasServed}, its largest recipient takes \heatTopShare\%
-instead of \topShareZero\%, and it has the lowest Gini index of increments of all plans
-(\heatGiniInc{} against \giniIncZero{}). It is also the \textbf{only} plan whose Gini index on
-service levels (\heatGiniLev{}) is better than doing nothing (\doNothingGiniLev{}). Every
-corridor plan, at every $\alpha$ and every budget, makes inequality in levels worse. The one plan that
-ignores connectivity makes it better, but it gives \heatBelowGreedyPct\% less benefit and, by
-construction, no walkable route between anything. This is the cost of connectivity in numbers, and
-it is a larger trade-off than the one $\alpha$ produces.
-
-Two remarks are needed. First, \heatFreeShare\% of the edges selected by this baseline are already
-green, so they cost nothing and give nothing. As a result it collects \heatEdges{} segments but pays
-for very few, and it touches \heatReached{} areas but benefits only \heatAreas{}. This is the
-free-edge effect of Section~\ref{sec:ethics-free} appearing in a baseline, and it is the reason why
-Table~\ref{tab:baselines} counts only areas with a strictly positive benefit. Second, since this plan
-is not connected, the project would never propose it. It is only a reference point that shows what
-the connectivity requirement costs in terms of distribution.
+\paragraph{The heat-greedy baseline.} This is the only plan that does not have to be connected. With
+the same budget it benefits \textbf{\heatAreas{} areas instead of \areasServed}, its largest recipient
+takes \heatTopShare\% instead of \topShareZero\%, it has the lowest Gini index of increments
+(\heatGiniInc{} against \giniIncZero{}), and it is the \textbf{only} plan whose Gini index on levels
+(\heatGiniLev{}) is better than doing nothing (\doNothingGiniLev{}). But it gives
+\heatBelowGreedyPct\% less benefit and no walkable route between anything. This is the cost of
+connectivity, a larger trade-off than the one $\alpha$ produces. Note that \heatFreeShare\% of its
+edges are already green, free and useless, so it touches \heatReached{} areas but benefits only
+\heatAreas{}, which is why the table counts only areas with a strictly positive benefit.
 
 \paragraph{The exact check.}
 \label{sec:results-exact}
-On a random sub-pool of \exactPool{} corridors with $B = \exactBudget$, small enough for CBC to solve,
-the exact integer program reaches an objective of \exactObj{}, while the greedy reaches
-\exactGreedyObj{}. The relative gap is \textbf{\exactGapPct\%}, so the greedy obtains
-\exactCapturePct\% of the best possible value on the same pool. This matters for how the other results
-should be read. The plans above are concentrated, unequal and insensitive to $\alpha$, and one might
-blame a short-sighted greedy for this. But the selection is almost optimal for the objective it was
-given, so the concentration comes from the model and the budget, not from the optimiser. The claim
-has a limit: it compares the greedy with the best plan inside the pool, and says nothing about
-routes that Phase~1 never generated.
+On a random sub-pool of \exactPool{} corridors with $B = \exactBudget$, the exact program reaches
+\exactObj{} and the greedy \exactGreedyObj{}, a gap of \textbf{\exactGapPct\%}, so the greedy obtains
+\exactCapturePct\% of the optimum. The concentration and the insensitivity to $\alpha$ therefore come
+from the model and the budget, not from the optimiser, at least within the pool: routes that Phase~1
+never generated are not covered by this check.
 
 \subsection{Measuring the ethical weak points of the model}
 \label{sec:results-ethics}
 
-Section~\ref{sec:ethics} described three weak points. Two of them can be measured, and both are
-real, although one is much worse than expected.
+Two of the three weak points of Section~\ref{sec:ethics} can be measured, and both are real.
 
-\paragraph{The exclusion rule cannot be applied at all.} Of the $\poolSize$ corridors in the pool,
-\textbf{$\poolClean$ ($\poolCleanPct$\%)} would remain if $E_{\mathrm{cand}}$ were applied as
-specified. Every corridor needs work on at least one edge with $m_e = 0$. The reason is structural.
-Excluded edges are \excludedSharePct\% of the network and are spread all over it, while a corridor is
-a long path, so the chance of crossing Bologna without touching a portico, a motorway or a large
-square is practically zero. The model as specified is therefore not only unenforced but
-infeasible: adding the constraint that the original design asks for would empty the pool.
-Table~\ref{tab:noncand} shows the practical cost. At the working budget,
-\textbf{\nonCandSharePct\% of the plan's cost} goes to edges that the model itself declares not
-eligible, so about a quarter of the budget pays for work that cannot physically be done.
-
-The fix must happen at a different stage. Filtering corridors after generation cannot work, for the
-reason just given. Applying $m_e$ inside Phase~1, by giving excluded edges an infinite routing
-weight, would make the generator produce routes that go around porticoes and motorways. The
-pool would then be feasible by construction, but its corridors would be longer and more expensive.
-This would change what the model can propose, not only what it reports.
+\paragraph{The exclusion rule cannot be applied at all.} If $E_{\mathrm{cand}}$ were enforced, only
+\textbf{$\poolClean$ ($\poolCleanPct$\%)} of the $\poolSize$ corridors would remain. Excluded edges
+are \excludedSharePct\% of the network and are spread all over it, so a long path almost always
+crosses a portico, a motorway or a large square, and the constraint asked for by the original design
+would empty the pool. At the working budget, \textbf{\nonCandSharePct\% of the plan's cost} goes to
+edges that the model itself declares not eligible (Table~\ref{tab:noncand}). The fix belongs in
+Phase~1: an infinite routing weight on excluded edges would give feasible corridors, but longer and
+more expensive ones.
 
 \begin{table}[ht]
 \centering
@@ -235,117 +180,82 @@ $B = \budgetUsed$.}
 \label{tab:noncand}
 \end{table}
 
-\paragraph{The free-edge rule favours areas that are already green.} The share of each plan's
-segments that were already green goes from \freeShareMin\% to \freeShareMax\% across the budget sweep
-(Table~\ref{tab:shape}), and reaches \heatFreeShare\% for the heat-greedy baseline. But
-Section~\ref{sec:ethics-free} predicted something more specific: that free segments are concentrated
-in areas that are already well served. To test this, the free-edge share of each area is
-correlated with its baseline service level $s^0_z$ (Table~\ref{tab:freeedge}). The prediction holds.
-At every budget that reaches enough areas, the correlation is positive and stable near
-$\freeCorrTypical$: the better served an area already is, the larger the share of the plan's work
-there that is free. (The 0.5\% row is computed on only \freeCorrNoiseAreas{} areas and is just noise,
-and it is shown only to make the sample sizes visible.) A corridor that reaches an already-green
-neighbourhood is cheaper to build there, so the optimiser is pulled towards the places that need it
-least, and the saving is largest exactly where the need is smallest.
+\paragraph{The free-edge rule favours areas that are already green.} Free segments make up
+\freeShareMin--\freeShareMax\% of each plan across the budget sweep, and \heatFreeShare\% of the
+heat-greedy baseline. To test the specific prediction, the free-edge share of each area is correlated
+with its baseline service level $s^0_z$ (Table~\ref{tab:freeedge}). At every budget that reaches
+enough areas the correlation is positive and stable near $\freeCorrTypical$: the better served an area
+already is, the more of the work there is free. (The 0.5\% row has only \freeCorrNoiseAreas{} areas and
+is noise.) The samples are small (\freeCorrSampleMin{} to \freeCorrSampleMax{} areas), and $s^0_z$ and
+vegetation are related by construction, so this confirms the direction but cannot separate the rule
+from the geography of the city. A version for real use should price free edges at their opportunity
+cost, or report this correlation with every plan.
 
 \begin{table}[ht]
 \centering
 \input{data/outputs/tab_freeedge}
-\caption{Test of the free-edge rule: correlation, across areas, between how well served an area
-already is and how much of the plan's work there costs nothing.}
+\caption{Correlation, across areas, between how well served an area already is and how much of the
+plan's work there costs nothing.}
 \label{tab:freeedge}
 \end{table}
 
-\noindent This result has two limits. The samples are small (\freeCorrSampleMin{} to
-\freeCorrSampleMax{} areas), so it shows a consistent direction, not a precise value. And it is a
-correlation: $s^0_z$ and vegetation are related by construction, since both partly measure existing
-greenery. So the result confirms that the rule behaves regressively, but it cannot separate the
-effect of the rule from the geography of the city. What it does show is that the concern of
-Section~\ref{sec:ethics-free} is real. A version of this model meant for real use should either give
-free edges their true opportunity cost or report this correlation with every plan.
-
-The third weak point, that the 3-30-300 threshold is a starting level and not a floor, is structural
-and cannot be measured with these runs: no plan reaches enough areas for a threshold constraint to
-behave differently from the smooth objective.
+The third weak point, that the 3-30-300 target is not a floor, cannot be measured with these runs: no
+plan reaches enough areas for a floor constraint to make a difference.
 
 \subsection{Sensitivity to the free-edge threshold}
 \label{sec:results-gamma}
 
-All the results above use one value of $\gamma$. This value is a choice, not an observation, and it
-matters: it decides which edges cost nothing, which ones give nothing, and, since it enters the
-routing weight, which routes exist at all. A result that holds only at the 75th percentile would be a
-result about that percentile. So this check reruns the whole of Phase~1 at the \gammaPctLow{}th and
-\gammaPctHigh{}th percentiles too, and then selects again with the same budget and
-$\alpha = \gammaRepAlpha$, so that the rows differ only in the threshold.
+$\gamma$ is a choice, and it decides which edges are free, which give nothing and, through the routing
+weight, which routes exist. This check reruns Phase~1 at the \gammaPctLow{}th and \gammaPctHigh{}th
+percentiles too, and selects again with the same budget and $\alpha = \gammaRepAlpha$, so that the rows
+differ only in the threshold (Table~\ref{tab:gamma}).
 
 \begin{table}[ht]
 \centering
 \input{data/outputs/tab_gamma}
 \caption{The free-edge threshold varied across the percentile range set in \texttt{config.yaml}, at
-$B = \budgetUsed$ and $\alpha = \gammaRepAlpha$. Each row regenerates the candidate pool, because
-$\gamma$ changes the routing weights and not only the accounting. $^\star$ marks the value used in
-the rest of the report.}
+$B = \budgetUsed$ and $\alpha = \gammaRepAlpha$. Each row regenerates the candidate pool. $^\star$
+marks the value used in the rest of the report.}
 \label{tab:gamma}
 \end{table}
 
-\paragraph{The pool is the same, but the budget buys different things.} Every setting produces a
-pool of exactly \gammaPool{} corridors. This is expected: $\gamma$ changes the weights of the routes,
-but not which park pairs can be reached, and the pool always holds one corridor per pair, per
-$\theta$ and per round. What changes is the cost of those corridors. At the \gammaPctLow{}th
-percentile, \gammaFreeLow{} edges are free, against \gammaFreeMid{} at the default, so the same
-budget $B = \budgetUsed$ funds \gammaCorrLow{} corridors instead of \gammaCorrMid{}.
+\paragraph{Same pool size, different purchases.} Every setting gives exactly \gammaPool{} corridors,
+because $\gamma$ changes route weights but not which park pairs can be reached. What changes is the
+cost: at the \gammaPctLow{}th percentile \gammaFreeLow{} edges are free, against \gammaFreeMid{} at the
+default, so the same budget funds \gammaCorrLow{} corridors instead of \gammaCorrMid{}.
 
-\paragraph{The technical parameter changes equity more than the ethical one.} This is the main
-result of the check, and it is not the one the check was designed to confirm. Lowering the threshold
-raises coverage from \gammaAreasMid{} areas to \gammaAreasLow{} and lowers the Gini index of
-increments from \gammaGiniMid{} to \gammaGiniLow{}, at the cost of some total benefit (\gammaTBLow{}
-against \gammaTBMid{}). This is exactly the efficiency--equity trade-off that the project was built to
-study, and $\alpha$ never produced it: across its whole range, $\alpha$ did not change coverage at
-all. The parameter called ``fairness'' did not change the distribution, while a threshold chosen for
-practical reasons, and never presented as an ethical decision, did.
+\paragraph{The technical parameter changes equity more than the ethical one.} Lowering the threshold
+raises coverage from \gammaAreasMid{} areas to \gammaAreasLow{} and lowers the Gini index of increments
+from \gammaGiniMid{} to \gammaGiniLow{}, at some cost in total benefit (\gammaTBLow{} against
+\gammaTBMid{}). This is exactly the efficiency--equity trade-off the project was built to study, and
+$\alpha$ never produced it. The mechanism: more free segments make corridors cheaper, so the money
+reaches further, but more of what it buys was already green (\freeShareGammaLow\% of the edges against
+\freeShareGammaMid\%), so the benefit falls. The coverage is real: every area this plan reaches
+receives a strictly positive benefit.
 
-The mechanism is the free-edge rule working in the opposite direction. A lower $\gamma$ makes more
-segments free, so corridors are cheaper, and the same money buys more of them, reaching further
-across the city. But a larger share of what is bought was already green and gives no benefit. The
-\gammaPctLow{}th-percentile plan has \freeShareGammaLow\% of its edges on such segments, against
-\freeShareGammaMid\% at the default, which is why its benefit is lower even though it reaches more
-areas. Unlike the heat-greedy baseline, this coverage is real: every area this plan reaches receives
-a strictly positive benefit.
+\paragraph{Only one direction improves equity.} At the \gammaPctHigh{}th percentile the plan still
+reaches \gammaAreasHigh{} areas, its Gini index is \gammaGiniHigh{}, the same as the default, and the
+benefit falls to \gammaTBHigh{}. With only \gammaFreeHigh{} free edges, corridors are so expensive that
+the greedy funds \gammaCorrHigh{} corridors and cannot spend the whole budget. So the default is close
+to the highest-benefit setting: the curve is flat in one direction and a real trade-off in the other.
 
-\paragraph{Only one direction improves equity.} Raising the threshold gives nothing. At the
-\gammaPctHigh{}th percentile the plan still reaches \gammaAreasHigh{} areas, its Gini index of
-increments is \gammaGiniHigh{}, the same as the default, and the total benefit falls to
-\gammaTBHigh{}. With only \gammaFreeHigh{} free edges left, corridors are so expensive that the greedy
-cannot spend the whole budget: it funds \gammaCorrHigh{} corridors and stops, and uses no free edges
-at all (\freeShareGammaHigh\%). So the default value is close to the setting with the highest benefit,
-and the range of $\gamma$ is not a trade-off curve with the default in the middle: it is flat in one
-direction and a real equity--efficiency trade-off in the other.
+The low setting also matches doing nothing on the min--max ratio of levels (\gammaMinMaxLow{} against
+\doNothingMinMax{}, while the default reaches \gammaMinMaxMid{}), and lowers spending on non-eligible
+edges from \gammaNonCandMid\% to \gammaNonCandLow\%, because an excluded segment that is already green
+needs no work. So the infeasibility found above also depends on $\gamma$.
 
-The low setting also affects two earlier findings. It is the only corridor plan in these experiments
-whose min--max ratio on service levels (\gammaMinMaxLow{}) is not worse than doing nothing
-(\doNothingMinMax{}), since it is exactly the same, while the default plan reaches \gammaMinMaxMid{}. And
-the share of its budget spent on non-eligible edges falls from \gammaNonCandMid\% to
-\gammaNonCandLow\%, because a corridor that crosses an excluded segment which is already green needs
-no work there, and so breaks no rule. The infeasibility found above therefore also depends partly on
-the choice of $\gamma$.
-
-\paragraph{What this result does not mean.} First, it is not a recommendation to lower $\gamma$. Part
-of the extra coverage is only nominal, and a lower threshold makes the regressive effect of
-Section~\ref{sec:ethics-free} stronger, since more free edges means more of the plan placed where
-greenery already exists. Second, it does not save the fairness parameter but points the other way, because if
-a threshold chosen for practical reasons changes the distribution more than the parameter built to
-control it, then the ethically relevant part of this system is much larger than the part it presents
-as ethical. A user who receives a fairness slider and a configuration file controls only a small part
-of what decides the outcome.
+This is not a recommendation to lower $\gamma$, since a lower threshold strengthens the regressive
+effect of free edges (Section~\ref{sec:ethics-free}). It shows instead that if a threshold chosen for
+practical reasons changes the distribution more than the parameter built to control it, the ethically
+relevant part of the system is much larger than the part it presents as ethical.
 
 \subsection{Sensitivity to the missing fragility scores}
 \label{sec:results-vuln}
 
-The other free choice of the model is how to treat the 31 areas without a fragility score
-(Section~\ref{sec:ethics-data}). They get the middle vulnerability level, and $v_z$ appears twice in
-$W_\alpha$, so this default could matter for one third of the city. Since $v_z$ does not enter the
-routing weights, the check is cheap: the same pool is used to select again, first with those 31 areas
-at the lowest level and then at the highest, with a fixed budget and $\alpha = 0.5$.
+The 31 areas without a fragility score get the middle vulnerability level
+(Section~\ref{sec:ethics-data}). Since $v_z$ does not enter the routing weights, the same pool is used
+to select again with those areas at the lowest and then at the highest level, with $\alpha = 0.5$
+(Table~\ref{tab:vuln}).
 
 \begin{table}[ht]
 \centering
@@ -356,12 +266,8 @@ default.}
 \label{tab:vuln}
 \end{table}
 
-\noindent The default has no effect on the results: the three settings give the same plan
-(\vulnDistinct{} distinct plan in total), and the total benefit changes by \vulnSpreadPct\%. This is
-good news for the numbers in this report, but bad news for its equity part. The choice does not
-matter, but not because the default is a good one. It does not matter because the plan reaches only
-\vulnAreasMid{} areas, so it is unlikely that the weight of any of the 31 areas without a score
-changes a decision about those few areas. The parameter has no effect for the same reason that
-$\alpha$ has almost none: connectivity decides the outcome before any equity term is used. With a
-budget large enough to reach the 31 areas, this default could matter, and these experiments cannot
-exclude that.
+\noindent The three settings give the same plan (\vulnDistinct{} distinct plan in total), and the total
+benefit changes by \vulnSpreadPct\%. This is not because the default is a good one: the plan reaches
+only \vulnAreasMid{} areas, so the weights of the 31 areas rarely matter. As with $\alpha$,
+connectivity decides the outcome before any equity term is used. With a budget large enough to reach
+those areas, the default could matter.

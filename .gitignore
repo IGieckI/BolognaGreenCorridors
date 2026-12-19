@@ -17,4 +17,3 @@ data/outputs/b_by_alpha.pkl
 *.log
 *.out
 _tmp_gamma_*.yaml
-FinalReport.pdf

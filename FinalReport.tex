@@ -73,96 +73,66 @@
 
 \begin{abstract}
 \noindent
-A city with a limited budget for planting trees and adding shade to its streets has to decide which
-streets to choose, and this choice also decides who gains from the money spent. This project studies
-the question for Bologna, using the real pedestrian network (25{,}465 nodes and 34{,}418 edges)
-together with open data on heat, vegetation, population, social fragility and access to green space.
-A green corridor is a funded route that links two green areas, so the improvements must be connected
-instead of scattered around the city. The system generates candidate corridors with shortest-path
+A city with a limited budget for street trees has to choose which streets to green, and this choice
+also decides who benefits. This project studies the question for Bologna, using the real pedestrian
+network (25{,}465 nodes and 34{,}418 edges) and open data on heat, vegetation, population, social
+fragility and access to green space. A green corridor is a funded route between two green areas, so
+the improvements must be connected. The system generates candidate corridors with shortest-path
 searches, reduces the city to a graph of parks, and selects corridors within the budget with a greedy
-algorithm checked against an exact integer program. The ethical choice is placed in the objective
-function, where a single parameter $\alpha$ moves the model from a utilitarian sum ($\alpha = 0$)
-towards Rawls's difference principle ($\alpha \to 1$), giving an improvement more weight when the
-area that receives it is worse off.
+algorithm checked against an exact integer program. The ethical choice sits in the objective function,
+where a parameter $\alpha$ moves the model from a utilitarian sum ($\alpha = 0$) towards Rawls's
+difference principle ($\alpha \to 1$).
 
-The main result is negative, because over its whole range $\alpha$ produces only \nDistinctPlans{}
-different plans, costs \pofPct\% of the total benefit and does not improve any of the inequality
-measures chosen in advance, while a larger budget does improve them. The cause is mostly the
-requirement that corridors are connected, which turns the improvements into a usable walking network but also keeps them inside \areasServed{} of the \nAreasUsable{} statistical
-areas and gives \topShareZero\% of the benefit to a single area. The greedy is within
-\exactGapPct\% of the exact optimum, so the concentration comes from the model and not from the
-optimiser. The free-edge threshold $\gamma$, only a technical parameter, changes coverage and
-inequality more than $\alpha$ does.
+The main result is negative. Over its whole range $\alpha$ produces only \nDistinctPlans{} different
+plans, costs \pofPct\% of the total benefit and improves none of the inequality measures, while a
+larger budget does improve them. The cause is mainly the connectivity requirement, which keeps every
+plan inside \areasServed{} of the \nAreasUsable{} statistical areas and gives \topShareZero\% of the
+benefit to a single one. The greedy is within \exactGapPct\% of the exact optimum, so the
+concentration comes from the model and not from the optimiser. A technical parameter, the free-edge
+threshold $\gamma$, changes coverage and inequality more than $\alpha$ does.
 \end{abstract}
 
 \section{Introduction}
 
-Cities are getting hotter, but not in the same way everywhere: inside the same European city the
-surface temperature can differ by several degrees between neighbourhoods a few kilometres apart,
-depending on how much vegetation and shade each of them has. Street trees and shaded routes are one of
-the few tools that a city can apply street by street, but they are limited, because a tree planted on
-one street is a tree not planted on another.
+Cities are getting hotter, but not evenly: inside the same city the surface temperature can differ by
+several degrees between neighbourhoods, depending on how much vegetation and shade they have. Street
+trees are one of the few tools a city can apply street by street, and they are scarce: a tree planted
+on one street is a tree not planted on another.
 
-For this reason urban greening is first a question of distributive justice, and only then a question
-of optimisation. A planner who maximises cooling per euro will choose wide, hot and densely populated
-streets, which are not necessarily the streets whose residents need relief most, while a planner who
-serves the worst-off neighbourhoods first will get less total cooling for the same money, and neither
-choice is clearly right. A tool that ranks streets for greening does more than inform this choice,
-since it also decides what counts as a benefit, whose benefit counts and how the benefits of different
-people are added together. These decisions are written once, in code and configuration files, and are
-then applied to a whole city, so if they are not made explicit the system still makes them, but nobody
-has to justify them.
+Urban greening is therefore a question of distributive justice before it is a question of
+optimisation. Maximising cooling per euro favours wide, hot and dense streets, which are not
+necessarily where residents need relief most, while serving the worst-off neighbourhoods first gives
+less total cooling for the same money. A tool that ranks streets also decides what counts as a
+benefit, whose benefit counts and how benefits are added together. These choices are written once in
+code and then applied to a whole city, so if they are not made explicit, nobody has to justify them.
 
-This project builds a working corridor planner for Bologna and uses it to study this problem. A green
-corridor is a continuous improved route between two green areas, so a plan produces shaded walking
-links between parks instead of isolated improved segments. For every street segment the system stores
-its heat, its vegetation, its statistical area, whether it may legally be modified and the cost of
-improving it. It then generates candidate corridors between parks, selects some of them under a budget
-by maximising a welfare function $W_\alpha$, compares each plan with three baselines (do nothing,
-random corridors and hottest streets first), and shows everything on an interactive map. The goal is
-not to find the correct plan for Bologna, but to make a fair comparison between the plans that
-different ethical views recommend, and to give a clear account of the ethical choices hidden inside
-the model itself.
-
-The report is organised as follows: Section~\ref{sec:tech} presents the technologies and the data,
-Sections~\ref{sec:model} and~\ref{sec:algo} describe the model and the algorithm,
-Section~\ref{sec:ethics} contains the ethical analysis, Section~\ref{sec:impl} describes the
-implementation and the interactive explorer, Section~\ref{sec:results} reports the results,
-Section~\ref{sec:limits} discusses the limitations and Section~\ref{sec:conclusion} concludes.
+This project builds a corridor planner for Bologna. A green corridor is a continuous improved route
+between two green areas, so a plan produces shaded walking links between parks instead of isolated
+segments. The system generates candidate corridors, selects some of them under a budget by maximising
+a welfare function $W_\alpha$, compares the plans with three baselines (do nothing, random corridors
+and hottest streets first) and shows them on an interactive map. The goal is not to find the correct
+plan for Bologna, but to compare fairly the plans that different ethical views recommend, and to make
+visible the ethical choices hidden inside the model.
 
 \section{Technologies and Data}
 \label{sec:tech}
 
 \subsection{Technologies}
 
-The system is a Python package (\texttt{src/bgc/}) with two entry points, a command-line pipeline and a
-web application, which call the same functions so that every quantity is defined in one place only.
-The main libraries are the following:
-
-\begin{itemize}[noitemsep]
-  \item \textbf{OSMnx}, which downloads the pedestrian network from
-    OpenStreetMap and finds the network node nearest to a point, which is used to attach parks to the
-    network.
-  \item \textbf{NetworkX}, which stores the graph and runs the multi-source Dijkstra searches that
-    generate corridors.
-  \item \textbf{GeoPandas} and \textbf{Shapely}, which change coordinate systems and run the spatial
-    joins that copy heat, vegetation and area boundaries onto street segments.
-  \item \textbf{PuLP} with the \textbf{CBC} solver, which solves the exact integer program used to
-    check the greedy (Section~\ref{sec:exact}).
-  \item \textbf{Flask} and \textbf{Leaflet}, which run the interactive explorer, and since it calls the
-    same \texttt{bgc} functions as the pipeline, the map shows the real model and not a second
-    implementation.
-\end{itemize}
-
-\noindent Every tunable value is stored in \texttt{config.yaml} and nothing is hard-coded, which is good
-practice but also an ethical requirement, because the values that decide who benefits should be
-readable in one place, even by someone who will never read the code.
+The system is a Python package (\texttt{src/bgc/}) used by both a command-line pipeline and a web
+application, so every quantity is defined in one place. It uses \textbf{OSMnx} to download the
+pedestrian network and attach parks to it, \textbf{NetworkX} for the graph and the Dijkstra searches,
+\textbf{GeoPandas} and \textbf{Shapely} for the spatial joins, \textbf{PuLP} with the \textbf{CBC}
+solver for the exact integer program (Section~\ref{sec:exact}), and \textbf{Flask} with
+\textbf{Leaflet} for the interactive explorer. Every tunable value is stored in \texttt{config.yaml}.
+This is good practice, but also an ethical requirement: the values that decide who benefits should be
+readable in one place, even by someone who never reads the code.
 
 \subsection{Data}
 \label{sec:data}
 
-The data comes from four independent sources (Table~\ref{tab:data}), each of them made for a different
-purpose, so their coverage does not always match, and the table lists these limits.
+The data comes from independent sources made for different purposes, so their coverage does not
+always match (Table~\ref{tab:data}).
 
 \begin{table}[ht]
 \centering
@@ -189,43 +159,32 @@ CRAF & green-area polygons with NDVI and area, plus a social fragility index &
 \label{tab:data}
 \end{table}
 
-\paragraph{Gaps in the data.} A spatial join copies heat and NDVI values from the grid onto street
-segments, but \textbf{5{,}691 of the 34{,}418 edges get no value}, because they lie in the hilly
-southern part of the comune, where the OpenStreetMap walking network continues but the TALEA grid
-stops. These edges are left without a value and get zero benefit instead of being filled with an
-average, because an invented value would create improvement potential where nothing was measured.
+\paragraph{Gaps in the data.} \textbf{5{,}691 of the 34{,}418 edges} lie in the hilly south, where the
+walking network continues but the TALEA grid stops, so they get no heat or NDVI value. They are left
+empty, which gives them zero benefit, instead of being filled with an average, which would invent
+improvement potential where nothing was measured. The vulnerability score $v_z$ comes from the CRAF
+fragility index, which \textbf{exists for only 59 of the 90 areas}. These 59 areas are ranked, split
+into thirds and given the levels $0.8$, $1.0$ and $1.25$, so $v_z$ is relative and not absolute. The
+other 31 areas get the middle level. Section~\ref{sec:ethics-data} returns to both gaps.
 
-The vulnerability score $v_z$ has a similar problem, since it comes from the CRAF social fragility
-index, which \textbf{exists for only 59 of the 90 areas}. The 59 covered areas are ranked, split into
-three equal groups and given the low, middle and high levels from \texttt{config.yaml} ($0.8$, $1.0$
-and $1.25$), so $v_z$ says how fragile an area is compared to the rest of Bologna and not in absolute
-terms, and one third of the covered areas is always marked as ``most fragile''. The other 31 areas get
-the middle level by default, and Section~\ref{sec:ethics-data} comes back to both gaps.
+\paragraph{Parks and service level.} The 930 CRAF polygons are grouped by name and location into
+\textbf{649 green areas}, many of them small flower beds on traffic islands. The baseline service level
+$s^0_z$ of each area is the mean of the three 3-30-300 percentages~\cite{konijnendijk2023} (3 visible
+trees from every home, 30\% tree canopy and a park within 300\,m), rescaled to $[0, 1]$.
 
-\paragraph{Parks and service level.} Parks come from CRAF, whose 930 raw polygons are grouped by name
-and location into \textbf{649 distinct green areas}, which is many more than expected, because the
-source also contains many small named flower beds on traffic islands (Section~\ref{sec:phase1}). The
-baseline service level $s^0_z$ of each area is the mean of the three 3-30-300
-percentages~\cite{konijnendijk2023} (3 visible trees from every home, 30\% tree canopy and a park within
-300\,m), rescaled to $[0, 1]$.
-
-\paragraph{Costs.} Relative costs come from the Regione Emilia-Romagna 2026 price list, where a street
-tree (\texttt{A21.013}) costs \EUR{}280--600 and an isolated shrub (\texttt{A21.007}) costs
-\EUR{}5--20, and the tree price agrees with the \EUR{}572 per tree that the Comune di Bologna reported
-paying in Piazza Nettuno in July 2025. Turning a price per plant into a price per metre requires a
-planting distance, which is assumed to be one shrub per metre and one tree every 8\,m, and this is the only
-number in the cost model without a source, and \texttt{config.yaml} marks it as such. The result is a
-$4.4:1$ cost ratio between wide streets and narrow paths, with the cheapest intervention set to $1$, so
-all costs in this report are \textbf{relative units, not euros}.
+\paragraph{Costs.} In the Regione Emilia-Romagna 2026 price list a street tree (\texttt{A21.013}) costs
+\EUR{}280--600, which agrees with the \EUR{}572 per tree that the Comune di Bologna paid in Piazza
+Nettuno in 2025, and a shrub (\texttt{A21.007}) costs \EUR{}5--20. Assuming one shrub per metre and one
+tree every 8\,m (the only unsourced number, marked as such in \texttt{config.yaml}) gives a $4.4:1$
+cost ratio between wide streets and narrow paths. The cheapest intervention costs $1$, so all costs in
+this report are \textbf{relative units, not euros}.
 
 \section{The Model}
 \label{sec:model}
 
-The city is an undirected graph $G = (V, E)$, whose nodes are intersections and whose edges are street
-segments. Some nodes, the terminals $T \subseteq V$, represent the entrances of green areas, and they
-are found by simplifying the boundary of each park and snapping its corners to the nearest network
-nodes. A map $\mathrm{area}(t) \in P$ says which of the $|P| = 649$ green areas each terminal belongs
-to, so a park with several entrances has several terminals but is still a single element of $P$. Each
+The city is an undirected graph $G = (V, E)$ of intersections and street segments. The terminals
+$T \subseteq V$ are park entrances, found by snapping the corners of each simplified park boundary to
+the nearest nodes, and $\mathrm{area}(t) \in P$ gives the park of each terminal ($|P| = 649$). Each
 edge $e$ stores:
 
 \begin{itemize}[noitemsep]
@@ -236,130 +195,97 @@ edge $e$ stores:
   \item a flag $m_e \in \{0, 1\}$ that says whether it may be funded at all
 \end{itemize}
 
-\paragraph{Excluded edges.} $m_e = 0$ for three kinds of edges: motorways and trunk roads, segments
-that cross one of the 11 large squares (over 7{,}500\,m$^2$), and segments that cross a building
-footprint. The last rule removes 2{,}327 edges, and their OSM tags (1{,}572 \texttt{footway}, 418
-\texttt{service}, 115 \texttt{steps} and 108 \texttt{corridor}) show that they are walkways passing
-through buildings, which in the centre of Bologna are the porticoes. Since a tree cannot be planted
-inside a portico, this rule describes a physical limit and not a modelling shortcut. In total 2{,}541
-edges are excluded, and the set of candidate edges $E_{\mathrm{cand}} = \{e : m_e = 1\}$ contains the
-remaining \textbf{31{,}877 of 34{,}418}.
+\paragraph{Excluded edges.} $m_e = 0$ for motorways and trunk roads, for segments that cross one of the
+11 large squares (over 7{,}500\,m$^2$), and for segments that cross a building footprint. The last
+rule removes 2{,}327 edges, mostly footways through buildings, which in Bologna are the porticoes,
+where no tree can be planted. In total 2{,}541 edges are excluded, leaving \textbf{31{,}877} candidate
+edges $E_{\mathrm{cand}} = \{e : m_e = 1\}$.
 
 \paragraph{What an improvement does.} Improving an edge raises its vegetation and lowers its heat by
-fixed amounts that depend on the edge type, which are set in the configuration and capped so that the
-results stay in range: $g'_e = \min(1, g_e + \Delta g(\tau_e))$ and
-$h'_e = \max(0, h_e - \Delta h(\tau_e))$. The benefit of an improvement is the cooling obtained,
-multiplied by the length of street where it is obtained:
+fixed amounts that depend on its type: $g'_e = \min(1, g_e + \Delta g(\tau_e))$ and
+$h'_e = \max(0, h_e - \Delta h(\tau_e))$. The benefit is the cooling multiplied by the length of
+street where it is obtained:
 \begin{equation}
   \mathrm{micro}(e) \;=\; (h_e - h'_e)\cdot \ell_e .
   \label{eq:micro}
 \end{equation}
-The original design only asked $\mathrm{micro}(e)$ to combine the comfort gained with the amount of
-street changed, and Equation~\ref{eq:micro} is the simplest quantity that does both without adding a
-new unsourced parameter, so it is a design choice and not a result.
+This is a design choice: the simplest quantity that combines the comfort gained with the amount of
+street changed.
 
 \paragraph{Edges that are already green.}
 \label{sec:free}
-Some segments already give shade and need no work, and porticoes are again the clearest example. A
-threshold $\gamma$ on the current vegetation identifies them: if $g_e \ge \gamma$, then $c_e = 0$ and
-$\mathrm{micro}(e) = 0$, so a corridor can use such a segment for free but gets no benefit from it,
-because no work is done there. By default $\gamma$ is the 75th percentile of $g_e$ over candidate
-edges rather than a fixed NDVI value, because a fixed value would not be comparable between cities.
-Since $\gamma$ also enters the routing weight of Phase~1, changing it changes which corridors exist,
-and for this reason Section~\ref{sec:results-gamma} regenerates the whole pool at the 60th and 90th
-percentiles.
+Some segments, such as porticoes, already give shade and need no work. If $g_e \ge \gamma$, then
+$c_e = 0$ and $\mathrm{micro}(e) = 0$: a corridor can use the segment for free but gets no benefit
+from it. By default $\gamma$ is the 75th percentile of $g_e$ over candidate edges. Since $\gamma$ also
+enters the routing weight of Phase~1, Section~\ref{sec:results-gamma} regenerates the whole pool at the
+60th and 90th percentiles.
 
-\paragraph{Solutions and benefit.} A solution says which edges are paid for through
-$x_e \in \{0, 1\}$, with the budget constraint $\sum_{e \in E_{\mathrm{cand}}} c_e x_e \le B$, where
-$B$ uses the same relative units: if one narrow-street intervention costs $1$, then $B = 100$ buys a
-hundred of them. Note that $x_e$ records payment and not use, so a corridor that crosses an
-already-green segment uses it without paying, and that segment is never counted as improved.
-
-The 90 statistical areas are the units over which benefit is distributed, and the benefit of area $z$
-is the sum of all improvements inside it, divided by its population:
+\paragraph{Solutions and benefit.} A solution says which edges are paid for, $x_e \in \{0, 1\}$, with
+the budget constraint $\sum_{e} c_e x_e \le B$ in the same relative units. $x_e$ records payment and
+not use, so a free segment can be used without being counted as improved. The benefit of statistical
+area $z$ is the total improvement inside it per resident:
 \begin{equation}
   b_z(x) \;=\; \frac{1}{\mathrm{pop}_z} \sum_{e \,:\, z(e) = z} \mathrm{micro}(e)\, x_e .
   \label{eq:bz}
 \end{equation}
-Dividing by population is a normative choice that can be questioned, because it makes benefit mean
-benefit per resident, so that a large area with few inhabitants does not score well only because it
-contains many streets, while dividing by hectares or by $\log \mathrm{pop}_z$ would express different
-priorities. The choice is stated here because it changes which areas the model favours.
+Dividing by population is a normative choice: it stops a large, sparsely populated area from scoring
+well only because it contains many streets. Dividing by hectares or by $\log \mathrm{pop}_z$ would
+express different priorities.
 
 \section{The Algorithm}
 \label{sec:algo}
 
 Since funded edges must form connected routes between green areas, the algorithm builds solutions only
-from pieces that are already connected, namely the paths between two parks that the corridor generator
-has produced.
+from pieces that are already connected: the park-to-park paths produced by the corridor generator.
 
 \paragraph{Phase 1: generating corridors.}
 \label{sec:phase1}
-A corridor should be cheap, but it should also pass where improvements do the most good, and a single
-parameter $\theta \ge 0$ balances the two goals through the weight $w_e(\theta) = \max(0,\, c_e -
-\theta \cdot \mathrm{micro}(e))$. With $\theta = 0$ the weight is only the cost and the shortest path
-is the cheapest link between two parks, while as $\theta$ grows useful edges look cheaper, so routes
-move towards hot, treeless and densely populated streets.
+The routing weight $w_e(\theta) = \max(0,\, c_e - \theta \cdot \mathrm{micro}(e))$ balances cost and
+usefulness. With $\theta = 0$ the shortest path is the cheapest link between two parks, and as $\theta$
+grows useful edges look cheaper, so routes move towards hot, treeless streets.
 
-For each park $p$, a single multi-source Dijkstra search starts from all the terminals of $p$ at the
-same time, giving $d_p(v) = \min_{t : \mathrm{area}(t) = p} \mathrm{dist}_{w(\theta)}(t, v)$, so the
-search grows outward from the whole park boundary and each node is automatically reached from the
-nearest entrance. The best route between parks $p$ and $q$ goes through the node where the two searches
-meet, $v^\star_{pq} = \arg\min_v (d_p(v) + d_q(v))$, and the corridor is made of the two half-paths
-joined together, which needs $|P|$ searches per round instead of $|P|^2$.
+For each park $p$, one multi-source Dijkstra search starts from all its terminals at once, giving
+$d_p(v) = \min_{t : \mathrm{area}(t) = p} \mathrm{dist}_{w(\theta)}(t, v)$. The best route between
+parks $p$ and $q$ passes through the node where the two searches meet,
+$v^\star_{pq} = \arg\min_v (d_p(v) + d_q(v))$, and the corridor joins the two half-paths, so a round
+needs $|P|$ searches instead of $|P|^2$. After each round the weight of every used edge is multiplied
+by a penalty $\rho > 1$, which pushes the next rounds onto different streets. Since 649 parks give
+about 210{,}000 pairs, each park is linked only to its $k$ nearest parks (by centroid distance), a
+declared reduction of scope.
 
-One route per pair is not enough, because once money has been spent on some streets the cheapest route
-is not always the best next choice, so after each round every edge that was just used has its weight
-multiplied by a penalty $\rho > 1$, which pushes the next rounds onto different streets. With
-$|P| = 649$ parks there are $\binom{649}{2} \approx 210{,}000$ pairs, which is too many, and corridors
-between distant parks would rarely be worth funding, so each park is only linked to its $k$ nearest
-parks, measured between centroids. This is a declared reduction of scope, and $k$ is a configuration
-value that is reported with the results.
-
-Nothing after Phase~1 can tell a sensible corridor from a meaningless one, because selection only sees
-costs and benefits and not geometry, so a generator that returned straight lines between park centres
-would still produce numbers that look reasonable. For this reason the output is drawn on the map
-(Figure~\ref{fig:mapcheck}), which is the simplest check in the project and the only one that catches
-this kind of error.
+Selection sees only costs and benefits, not geometry, so nothing after Phase~1 could tell a real
+corridor from a meaningless one. The corridors are therefore drawn on the map as a check
+(Figure~\ref{fig:mapcheck}).
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.56\textwidth]{map_check_corridors.png}
-\caption{Ten sample Phase~1 corridors ($\theta = 3$) on Bologna's pedestrian network, with their end
-parks marked, each of them following real streets between two green areas.}
+\includegraphics[width=0.5\textwidth]{map_check_corridors.png}
+\caption{Ten sample Phase~1 corridors ($\theta = 3$), each following real streets between two green
+areas.}
 \label{fig:mapcheck}
 \end{figure}
 
-\paragraph{Phase 2: the park graph.} The city is reduced to a small multigraph
-$H = (P, \mathcal{C})$, whose nodes are green areas and whose edges are candidate corridors, and
-everything after this step runs on $H$, which is why selection is fast. The same pair of parks can be
-linked by several corridors, because different $\theta$ values and penalty rounds give different
-routes.
+\paragraph{Phase 2: the park graph.} The city is reduced to a multigraph $H = (P, \mathcal{C})$, whose
+nodes are green areas and whose edges are candidate corridors. A pair of parks can have several
+corridors, from different $\theta$ values and penalty rounds. Everything after this step runs on $H$,
+which is why selection is fast.
 
 \paragraph{Phase 3: choosing what to fund.}
 \label{sec:phase3}
-Two corridors can share segments and a shared segment is paid only once, so the cost of a set $S$ of
-corridors is the cost of the union of their edges, $\sum_{e \in \bigcup_{C \in S} E(C)} c_e$, and
-$x_e = 1$ exactly for the edges in that union with $g_e < \gamma$. Selection uses a budgeted greedy
-based on the marginal ratio, which at each round adds the corridor that gives the largest welfare gain
-per unit of extra cost, counting only the edges that are not paid for yet (Algorithm~\ref{alg:greedy}
-in the appendix). Because of sharing, the marginal cost of a corridor changes as the funded set grows,
-so the ratios are recomputed at every round instead of being sorted once, and a corridor that looked
-poor at the start can become the best choice after a neighbour has paid for the segments they share.
-
-Welfare and cost are both coverage functions over edges, so the objective is monotone and submodular,
-and for this kind of problem the budgeted greedy has a known approximation
-guarantee. That guarantee, however, assumes an additive cost, while
-here shared edges make the cost submodular too, so it is only a motivation and not a bound that can be
-claimed, and the quality of the greedy is instead measured directly in
-Section~\ref{sec:results-exact}.
+A segment shared by two corridors is paid only once, so the cost of a set $S$ of corridors is the cost
+of the union of their edges, $\sum_{e \in \bigcup_{C \in S} E(C)} c_e$, and $x_e = 1$ for the edges in
+that union with $g_e < \gamma$. A budgeted greedy adds, at each round, the corridor with the largest
+welfare gain per unit of extra cost, counting only edges that are not paid for yet
+(Algorithm~\ref{alg:greedy} in the appendix). Sharing changes marginal costs as the plan grows, so the
+ratios are recomputed every round. The objective is monotone and submodular, which motivates the
+greedy, but the known approximation guarantee assumes additive costs, which shared edges violate, so
+the quality of the greedy is measured directly instead (Section~\ref{sec:results-exact}).
 
 \paragraph{Checking the greedy with an exact solver.}
 \label{sec:exact}
-The greedy returns a plan but no proof that the plan is good, since it adds one corridor at a time and
-never goes back. Because Phase~2 made the problem small, the same pool can also be solved exactly with
-an integer program that has a binary variable $z_C$ for each corridor and $x_e$ for each edge, linked
-so that the funded edges are exactly the edges of the funded corridors:
+The greedy never goes back, so it gives no proof that its plan is good. Because $H$ is small, the same
+pool can be solved exactly with an integer program, with a binary $z_C$ for each corridor and $x_e$
+for each edge:
 \begin{align}
   \max_{z,x} \quad & \textstyle\sum_e \mathrm{macro}(z(e))\cdot \mathrm{micro}(e)\cdot x_e \\
   \text{s.t.}\quad
@@ -367,77 +293,60 @@ so that the funded edges are exactly the edges of the funded corridors:
   & x_e \le \textstyle\sum_{C \,:\, e \in E(C)} z_C \;\; \forall\, e \label{eq:c2}\\
   & \textstyle\sum_e c_e\, x_e \le B , \qquad z_C,\, x_e \in \{0, 1\}.
 \end{align}
-Constraint~\ref{eq:c1} says that funding a corridor pays for every edge on it that still needs work,
-and Constraint~\ref{eq:c2} says that an edge can be paid for only if a funded corridor uses it, because without
-this second constraint the solver would spread improvements over isolated streets, since a greened
-street earns welfare whether or not it connects anything. The check runs only at $\alpha = 0$, where
-the objective is linear, because it tests the selection algorithm and not $\alpha$. For the same reason
-the park term of $W_\alpha$ (Section~\ref{sec:welfare-steps}) is removed, and the greedy used for the
-comparison also runs without it, so that the two methods are compared on exactly the same objective.
+Constraint~\ref{eq:c1} says that funding a corridor pays for every edge on it that still needs work.
+Constraint~\ref{eq:c2} says that an edge can be paid for only if a funded corridor uses it; without it,
+the solver would green isolated streets. The check runs at $\alpha = 0$, where the objective is linear,
+and without the park term of $W_\alpha$ (Section~\ref{sec:welfare-steps}), and the greedy is run on
+the same objective for the comparison.
 
 \section{Ethical Analysis}
 \label{sec:ethics}
 
-This section is the core of the project, because it presents the ethical theories involved, shows how
-the welfare function implements them, and reports where the implementation is weaker than the
-objective function suggests.
+This section presents the ethical theories involved, shows how the welfare function implements them,
+and reports where the implementation is weaker than the objective suggests.
 
 \subsection{The theories}
 
 Every plan distributes a fixed amount of improvement across 90 areas that differ in population,
-greenery and fragility, and no fact about Bologna says which distribution is the best one, which is
-exactly what theories of distributive justice disagree about.
+greenery and fragility. No fact about Bologna says which distribution is best, and this is exactly
+what theories of distributive justice disagree about.
 
-\paragraph{Utilitarianism.} The principle of utility of Bentham and Mill says that the
-best distribution is the one with the largest total well-being, where everyone's well-being counts in
-the same way and how the total is split does not matter in itself. Benefits to different people are
-simply added, so $(9, 1)$ and $(5, 5)$ are equally good, and for streets this means spending where
-cooling per euro is highest. The usual objection is that a sum can justify a very unequal
-distribution, as long as the total is large enough.
+\paragraph{Utilitarianism.} For Bentham and Mill the best distribution has the largest total
+well-being, with everyone counting equally and the split not mattering in itself, so $(9, 1)$ and
+$(5, 5)$ are equally good. For streets, this means spending where cooling per euro is highest. The
+usual objection is that a sum can justify a very unequal distribution.
 
-\paragraph{Distribution inside utilitarianism.} Utilitarianism is not completely blind to
-distribution, because if the same amount of a good gives more well-being to someone who has little of
-it than to someone who already has a lot, then maximising the total already favours a modest
-redistribution towards the worse off. The model uses this argument directly: the value of an area's
-service level grows more slowly as the level rises (Section~\ref{sec:welfare-steps}), so the same
-improvement counts more in an area that starts from less, and a single parameter decides how strongly.
+\paragraph{Diminishing returns.} If a unit of a good gives more well-being to someone who has little
+of it, maximising the total already favours some redistribution towards the worse off. The model uses
+this argument: the value of service grows more slowly as the level rises, and one parameter decides
+how strongly.
 
-\paragraph{Rawls.} Rawls asks which principles rational people would choose behind a
-veil of ignorance, without knowing their own place in society, and argues that they would not accept
-extreme inequality, because they might end up among the worse off. His difference principle allows
-social and economic inequalities only if they benefit the least advantaged. In this model the least
-advantaged are the areas with the lowest service level relative to their vulnerability, and the
-difference principle corresponds to the limit $\alpha \to 1$, in which only the worst-off area counts,
-a limit that the implementation can approach but not reach.
+\paragraph{Rawls.} Behind a veil of ignorance, rational people would not accept extreme inequality,
+because they might end up among the worse off. The difference principle allows inequalities only if
+they benefit the least advantaged, here the areas with the lowest service relative to their
+vulnerability. It corresponds to the limit $\alpha \to 1$, which the implementation can approach but
+not reach.
 
 \medskip
-\noindent Besides theories of distribution, the Ethics Guidelines for Trustworthy AI
-set requirements for any AI system that affects people, and four of them are directly relevant here. The
-first is diversity, non-discrimination and fairness, which includes stakeholder participation and
-particular attention to vulnerable groups, and the others are societal and environmental well-being,
-human agency and oversight, and technical robustness and safety. The rest of this section refers to
-them where the model meets or fails them.
+\noindent The Ethics Guidelines for Trustworthy AI add four relevant requirements: diversity,
+non-discrimination and fairness (including stakeholder participation and attention to vulnerable
+groups), societal and environmental well-being, human agency and oversight, and technical robustness.
 
 \subsection{\texorpdfstring{One welfare function for all theories: $W_\alpha$}{One welfare function for all theories: W-alpha}}
 \label{sec:welfare-steps}
 
-Instead of building one model for each theory, the project uses a single welfare function with a
-parameter that moves between them, and the function is built in the four steps below.
+Instead of one model per theory, the project uses a single welfare function with a parameter that
+moves between them, built in four steps.
 
 \paragraph{Step 1: how well off an area is after the plan.}
 $y_z(x) = (s^0_z + \mathrm{macro}(z)\, b_z(x)) / v_z$, where $s^0_z$ is what the area already has,
 $\mathrm{macro}(z)$ is the planner's priority for the area (a 50/50 mix of population density and lack
 of green), $b_z(x)$ is what the plan adds per resident and $v_z$ is vulnerability. Dividing by $v_z$
-means that a fragile area needs more service to count as equally well off, which is how the model gives
-vulnerable groups the particular attention that the Trustworthy AI guidelines ask
-for.
+means that a fragile area needs more service to count as equally well off.
 
 \paragraph{Step 2: how much that level is worth.} $U_\alpha(y) = y^{1-\alpha}$ for
-$0 \le \alpha < 1$, where $\alpha$ is the degree of aversion to inequality. $U_\alpha$ is increasing,
-so more service is always better and a plan is never rewarded for making an area worse off, and for
-$\alpha > 0$ it is concave, so each extra unit is worth less than the previous one, which is the
-redistribution argument of utilitarianism made precise. Table~\ref{tab:ualpha} shows the values used
-in the experiments.
+$0 \le \alpha < 1$. $U_\alpha$ is increasing, so more service is always better, and for $\alpha > 0$
+it is concave, so each extra unit is worth less than the previous one (Table~\ref{tab:ualpha}).
 
 \begin{table}[ht]
 \centering
@@ -457,12 +366,10 @@ $0.9$  & $y^{0.1}$    & close to the difference principle: almost only the worst
 \end{table}
 
 \paragraph{Step 3: weight each area by the people it affects.}
-$\mathrm{pop}_z \cdot v_z \cdot U_\alpha(y_z(x))$. The term $v_z$ appears twice, and this is not a
-mistake: inside $y_z$ it says how much service the area needs, while outside it restores the scale, so
-that vulnerability changes the shape of the distribution the model prefers without silently changing
-the weight of the total. Without the outer $v_z$, the concavity of $U_\alpha$ would give fragile areas
-less weight for every $\alpha < 1$, which is the opposite of the goal and shows how easily a small
-algebraic detail can reverse an equity term.
+$\mathrm{pop}_z \cdot v_z \cdot U_\alpha(y_z(x))$. The term $v_z$ appears twice on purpose: inside
+$y_z$ it says how much service the area needs, while outside it restores the scale. Without the outer
+$v_z$, the concavity of $U_\alpha$ would give fragile areas less weight for every $\alpha < 1$, the
+opposite of the goal.
 
 \paragraph{Step 4: sum over all areas.}
 \begin{equation}
@@ -470,212 +377,130 @@ algebraic detail can reverse an equity term.
     \frac{s^0_z + \mathrm{macro}(z)\, b_z(x)}{v_z}\right)
   \;+\; \lambda \sum_{p \in P} q_p\, u_p(x)
 \end{equation}
-The second term rewards reaching parks, where $u_p(x) = 1$ if park $p$ is an end of a funded corridor
-and $q_p$ is the value of reaching it, computed from the park's area and NDVI. The weight $\lambda$ is
-the exchange rate between two different goods, connecting parks and serving residents, and it is a
-parameter because no fact decides its value.
+The second term rewards reaching parks: $u_p(x) = 1$ if park $p$ is an end of a funded corridor, and
+$q_p$ is a $0.6/0.4$ mix of the park's area and NDVI. The dataset's own quality score was not used,
+because it gives about 75\% of its weight to street furniture and 4\% to vegetation, and applies its
+PCA weights to columns transformed differently from the ones they were fitted on. The weight $\lambda$
+is the exchange rate between connecting parks and serving residents.
 
 \medskip
-\noindent Having a single parameter is what makes the comparison fair, because the efficient plan and
-the fair plan are not two programs with two different sets of bugs, but the same computation with two
-different settings, so any difference in the output comes from the ethical parameter alone.
-
-\paragraph{A note on $q_p$.} The source dataset includes a published quality score for green areas,
-but it was not used, for three reasons: its PCA weights give about 75\% of the weight to street
-furniture and only about 4\% to vegetation, it turns area into a yes/no value at 0.5\,ha, so that a
-26\,ha park and a 0.6\,ha pocket garden get the same score, and it contains an error, since the PCA is
-fitted on the raw area and NDVI columns but its weights are then applied to columns that were
-transformed in a different way, so the weights do not match the data they multiply. Using this score
-would mean adopting someone else's hidden definition of what makes a green space valuable, so $q_p$ is
-instead a weighted mix of area and greenness ($0.6$ and $0.4$), with the weights stored in the
-configuration, because small inherited choices like this one can decide the outcome.
+\noindent Since the efficient plan and the fair plan are the same computation with different
+settings, any difference between them comes from the ethical parameter alone.
 
 \subsection{Where the implementation is weaker than the objective}
 
 \paragraph{The free-edge rule favours areas that are already green.}
 \label{sec:ethics-free}
-The rule of Section~\ref{sec:free} makes practical sense, but edges are free exactly where greenery
-already exists, so a corridor through a green neighbourhood costs less than the same corridor through a
-bare one, and the cheapest way to connect two parks is to pass where the trees already are. The rule
-that makes the model efficient therefore pushes plans towards the areas that need them least, which is
-the opposite of what an objective with $\alpha > 0$ wants. Since this is a structural effect and not a
-bug, it cannot be removed by tuning but only measured, so the implementation records, for each area,
-the share of the plan's segments there that were free. If the effect is real, areas that are already
-well served should have a higher free share, and Section~\ref{sec:results-ethics} finds exactly this,
-with a positive correlation near $+0.4$ that is stable across budgets.
+Edges are free exactly where greenery already exists, so the cheapest way to connect two parks passes
+where the trees already are. The rule that makes the model efficient pushes plans towards the areas
+that need them least, against what an objective with $\alpha > 0$ wants. The effect is structural, so
+it can be measured but not tuned away: the implementation records the share of free segments in each
+area, and Section~\ref{sec:results-ethics} finds a stable positive correlation (near $+0.4$) between
+this share and how well served the area already is.
 
 \paragraph{The 3-30-300 target is a starting point, not a floor.}
 \label{sec:ethics-suff}
 The 3-30-300 rule~\cite{konijnendijk2023} is a target that every neighbourhood should reach, but it
-enters the model as $s^0_z$, a starting level inside $y_z$, and not as a constraint, so nothing forces
-an area below the target to be brought up to it before an area above the target receives anything. The
-model has a partial answer: since $U_\alpha$ is concave and $s^0_z$ is inside it, an area with a low
-starting level gains more welfare per unit received, and this effect grows with $\alpha$, so being
-below the target makes an area a better investment. However, for any $\alpha < 1$ a large enough
-efficiency gain elsewhere can still be preferred to helping an area below the target, and only in the
-limit of the difference principle would the worst-off area always come first. A model that treated the
-target as a minimum owed to every area would need a hard constraint that first funds the areas below
-it and then optimises the rest, which is a structure that this model does not have.
+enters the model as the starting level $s^0_z$ and not as a constraint. Concavity makes an area below
+the target a better investment, more so as $\alpha$ grows, but for any $\alpha < 1$ a large enough
+gain elsewhere can still win. Treating the target as a minimum owed to every area would need a hard
+constraint that first funds the areas below it, which this model does not have.
 
 \paragraph{The exclusion rule is not applied.}
 \label{sec:ethics-me}
-The original design says that only candidate edges may be funded, but in the implementation $m_e$ is
-computed and stored on every edge without being read by either the routing of Phase~1 or the selection
-of Phase~3, so corridors pass through excluded segments and the greedy pays for them. This is an
-ethical problem and not only a formal one, because segments are excluded when greening a motorway for
-pedestrians makes no sense, or when a portico is part of a UNESCO-listed built heritage where trees
-cannot be planted, so a plan that spends part of its budget there proposes work that cannot be done,
-and part of its reported benefit is not real. These exclusions are also of a different kind from the
-rest of the model, because they say what must not be done whatever the benefit, so in deontological
-terms they are constraints and not costs, and a plan that ignores them does not weigh them against
-welfare but simply breaks them. Section~\ref{sec:results-ethics} measures how much of
-each plan's cost goes to non-candidate edges, and the problem is reported but not fixed, because this
-report describes the system as it was built.
+Only candidate edges should be funded, but $m_e$ is stored and never read by Phase~1 or Phase~3, so
+corridors cross excluded segments and the greedy pays for them. Part of each plan's budget goes to work
+that cannot be done, such as planting trees in a UNESCO-listed portico, and part of its benefit is not
+real. In deontological terms these exclusions are constraints, not costs: a plan that ignores them
+does not weigh them against welfare, it breaks them. Section~\ref{sec:results-ethics} measures the
+problem, which is reported but not fixed.
 
 \subsection{Bias in the data}
 \label{sec:ethics-data}
 
-Two gaps in the data have distributive effects, and both work in the same way: if an area is missing
-from the data, it is also missing from the plan.
+Two gaps in the data have distributive effects, and both work in the same way: what is missing from
+the data is missing from the plan.
 
-\paragraph{Areas without a fragility score.} The \textbf{31 areas without a fragility score} get the
-middle vulnerability level, and since $v_z$ appears twice in $W_\alpha$, this default decides how one
-third of the city is treated by the equity part of the model. The middle level makes the fewest
-assumptions, but it is not neutral, because no area in that group can ever be recognised as especially
-fragile, however fragile it really is. This is a form of under-representation in the data, the same
-mechanism that makes automated systems perform worst for the groups that are least
-documented. There is also a less visible choice inside the score, because
-the 59 covered areas are ranked and split into thirds, so $v_z$ measures relative and not absolute
-fragility, and a city where every neighbourhood was doing well would get the same weights as a city
-where every neighbourhood was struggling. This is the problem of Section~\ref{sec:ethics-suff} seen
-from the other side, since a model built to give priority to the worse off has, in two places, no idea
-of what being badly off is, but only of who is worse off than whom.
+\paragraph{Areas without a fragility score.} The \textbf{31 areas without a score} get the middle
+vulnerability level. This makes the fewest assumptions, but it is not neutral, because none of these
+areas can ever be recognised as especially fragile. Moreover, since the 59 scored areas are split into
+thirds, $v_z$ measures who is worse off than whom, not what being badly off is: a city where every
+neighbourhood was struggling would get the same weights as one where every neighbourhood was doing
+well.
 
-\paragraph{Edges without measurements.} The \textbf{5{,}691 edges without heat or vegetation data} get
-$\mathrm{micro}(e) = 0$, so improving them gives no benefit but still costs money. These edges are not
-random, since they form the hilly southern fringe outside the TALEA grid, and therefore the model will
-never choose to work there, at any $\alpha$ and however badly off those residents are, and such an edge
-is paid for only when a corridor going somewhere else happens to cross it. This preference is not a
-decision of the model but comes from the extent of a measurement campaign, and although leaving the
-values empty is more honest than filling them with an average, being honest about the gap does not
-remove its effect. The mechanism is the same as in a system that uses past records as a proxy for
-need, where the places that were documented less end up served less. A planner who cares about fairness should keep in mind that what is not measured is
-not funded, and should consider extending the measurements an equity action in itself.
+\paragraph{Edges without measurements.} The \textbf{5{,}691 edges without data} get
+$\mathrm{micro}(e) = 0$, so improving them costs money and gives nothing. They form the southern
+fringe, so the model never chooses to work there, at any $\alpha$. This comes from the extent of a
+measurement campaign, not from a decision, and it means that what is not measured is not funded:
+extending the measurements is itself an equity action.
 
-\paragraph{Missing data does not cause a visible error.} A bug found during
-development shows this clearly: one park out of 649 had no NDVI value, and instead of
-warning, skipping the park or crashing, the system returned an empty plan at every $\alpha$ and every
-budget. This answer looks valid but is wrong, and a planner reading only the output would conclude that
-no corridor in Bologna is worth funding. When a decision system is built from datasets with different
-coverage, the most dangerous errors are the silent ones, and the only real defence is to compare the
-output with something independent, as happened here, where the error was found because the output disagreed with the
-random baseline, which is the simplest part of the system. In the terms of the Trustworthy AI
-guidelines this is a failure of technical robustness, which asks a system to be
-reliable and to have a fallback when something goes wrong, while this one turned a missing value into
-a confident but empty answer.
+\paragraph{Missing data does not cause a visible error.} During development, one park out of 649 had
+no NDVI value, and instead of failing, the system returned an empty plan at every $\alpha$ and every
+budget, an answer that looks valid but is wrong. It was found only because it disagreed with the
+random baseline. In Trustworthy AI terms this is a failure of technical robustness: a missing value
+became a confident but empty answer.
 
 \subsection{Who decides, and what the model cannot see}
 
-\paragraph{Who sets the parameters.} A separate question from outcomes is who defines the objective
-function, who sets the constraints and who decides the acceptable trade-offs, and here $\alpha$,
-$\lambda$, the macro weights, the vulnerability levels and the cost ratios were all chosen by the
-analyst. They are in a configuration file, which is better than hard-coding them, but a configuration
-file is not a participatory process, and the residents whose streets are ranked chose none of these
-values. Which notion of fairness to adopt is an ethical and political choice that cannot be derived
-from the mathematics, and the Trustworthy AI guidelines ask that the people
-affected take part in it. The interactive explorer (Section~\ref{sec:webapp}) is a partial answer, because
-instead of publishing one plan and defending it as optimal it puts the parameter in the interface, so
+\paragraph{Who sets the parameters.} $\alpha$, $\lambda$, the macro weights, the vulnerability levels
+and the cost ratios were all chosen by the analyst. A configuration file is transparent, but it is not
+participation: the residents whose streets are ranked chose none of these values, while the
+Trustworthy AI guidelines ask that the people affected take part. The explorer
+(Section~\ref{sec:webapp}) is a partial answer, because it puts the parameter in the interface, so
 that someone who disagrees with $\alpha = 0$ can see what $\alpha = 0.9$ would fund instead. This does
-not give the weights democratic legitimacy, but it turns a hidden assumption into a visible one that
-people can discuss, which is the minimum that a decision-support tool owes to the people it affects.
+not give the weights democratic legitimacy, but it turns a hidden assumption into a visible one.
 
-\paragraph{Green gentrification.} The most serious ethical limit is one that the model cannot see at
-all. In many European and North American cities, greening a poor neighbourhood raises property values
-and rents and pushes out the residents it was meant to help, which
-is known as green gentrification, and in these cases the intervention succeeds by its own
-measure but fails the people it was meant for. This model measures cooling per resident at the time of
-planning and knows nothing about tenure, rents, or who will live on a street five years later, so a
-plan that scores very well at $\alpha = 0.9$, because it concentrates improvements in the most deprived
-areas, is by the same logic the plan most likely to cause displacement. The equity
-objective and the real equity outcome can therefore differ, and nothing in the system would show it.
-Modelling this would need long-term socioeconomic data and a displacement model, which are both outside
-the scope of this project, and the problem is stated here so that the fairness measures in this report
-are not read as the final answer to the question.
+\paragraph{Green gentrification.} Greening a poor neighbourhood can raise rents and push out the
+residents it was meant to help. The model measures cooling per resident at planning time and knows
+nothing about tenure or rents, so the plan that scores best at high $\alpha$, by concentrating on the
+most deprived areas, is also the plan most likely to cause displacement. Modelling this needs
+long-term socioeconomic data and is outside the scope of this project, so the fairness measures in
+this report are not the final answer to the question.
 
 \section{Implementation}
 \label{sec:impl}
 
 \subsection{Project structure}
 
-The repository is organised as follows:
-
-\begin{itemize}[noitemsep]
-  \item \texttt{src/bgc/}: the Python package, in which each module covers one stage of the model.
-  \begin{itemize}[noitemsep]
-    \item \texttt{graph.py}: downloads and caches the OSM graph, joins the TALEA data, and computes
-      $m_e$, $c_e$, $z(e)$, $\gamma$ and the improvements.
-    \item \texttt{terminals.py}: turns park polygons into $P$ and snaps their boundaries to the
-      terminals $T$.
-    \item \texttt{statareas.py}: computes $\mathrm{pop}_z$, $\mathrm{macro}(z)$, $v_z$, $s^0_z$ and
-      $q_p$.
-    \item \texttt{corridors.py}: Phase~1, corridor generation.
-    \item \texttt{parkgraph.py}: Phase~2, the park graph.
-    \item \texttt{selection.py}: Phase~3, the greedy and the exact integer program.
-    \item \texttt{welfare.py}: $b_z$, $y_z$, $U_\alpha$ and $W_\alpha$.
-    \item \texttt{metrics.py}: Gini index, min-max ratio, price of fairness, plan shape and the
-      free-edge audit.
-    \item \texttt{baselines.py}: the do-nothing, random-corridors and hottest-edges baselines.
-  \end{itemize}
-  \item \texttt{scripts/}: the command-line pipeline, the four report stages and the map check.
-  \item \texttt{webapp/}: the interactive explorer (Flask back end, Leaflet front end).
-  \item \texttt{tests/}: the test suite (Section~\ref{sec:tests}).
-  \item \texttt{data/}: the cached graph, the external datasets and the experiment outputs.
-  \item \texttt{config.yaml}: every parameter of the model.
-\end{itemize}
+The package \texttt{src/bgc/} has one module per stage: \texttt{graph.py} (graph, data joins, $m_e$,
+$c_e$, $z(e)$, $\gamma$), \texttt{terminals.py} (parks and terminals), \texttt{statareas.py}
+($\mathrm{pop}_z$, $\mathrm{macro}(z)$, $v_z$, $s^0_z$, $q_p$), \texttt{corridors.py},
+\texttt{parkgraph.py} and \texttt{selection.py} (Phases~1--3, including the exact program),
+\texttt{welfare.py} ($b_z$, $y_z$, $U_\alpha$, $W_\alpha$), \texttt{metrics.py} and
+\texttt{baselines.py}. The folder \texttt{scripts/} holds the pipeline and the report stages,
+\texttt{webapp/} the explorer, \texttt{tests/} the tests, \texttt{data/} the cached graph, external
+datasets and outputs, and \texttt{config.yaml} every parameter.
 
 \subsection{Tests}
 \label{sec:tests}
 
-The \texttt{tests/} folder contains 9 \texttt{pytest} tests, each of them protecting a result that
-the report depends on. Seven unit tests run single functions on small inputs with known answers: $b_z$
-on a tiny graph solved by hand, $W_\alpha$ on a two-area example where the preferred plan must switch
-to the worse-served area between $\alpha = 0.25$ and $\alpha = 0.5$, the Gini index on hand-made
-distributions, the greedy on a toy pool built to check that ratios are recomputed after sharing, the
-exact program on a pool where the greedy is not optimal, corridor generation on a line graph, where
-every corridor must be a connected path between two different parks, and the free-edge rule applied
-twice with different values of $\gamma$, which reproduces the bug described in
-Section~\ref{sec:limits}. A data test checks on the real data that the areas without a fragility
-score get the middle vulnerability level, and an end-to-end test runs the pipeline on a small pool,
-from corridor generation to the $\alpha$ sweep. The whole suite takes about one minute.
+The \texttt{tests/} folder contains 9 \texttt{pytest} tests, each protecting a result that the report
+depends on. Seven unit tests check single functions on small inputs with known answers: $b_z$ on a tiny
+graph solved by hand, $W_\alpha$ on a two-area example where the preferred plan must switch to the
+worse-served area between $\alpha = 0.25$ and $\alpha = 0.5$, the Gini index, the greedy recomputing
+ratios after sharing, the exact program on a pool where the greedy is not optimal, corridor generation
+on a line graph, and the free-edge rule applied twice with different values of $\gamma$, which
+reproduces the bug described in Section~\ref{sec:limits}. A data test checks that areas without a
+fragility score get the middle vulnerability level, and an end-to-end test runs the pipeline on a
+small pool up to the $\alpha$ sweep. The suite takes about one minute.
 
 \subsection{The interactive explorer}
 \label{sec:webapp}
 
-The explorer (Figure~\ref{fig:webapp}) shows the street network, the 649 green areas and their
-terminals on a real map, together with a control panel that sets $\alpha$, the budget and $\lambda$,
-lets the user choose between the greedy and the three baselines, and switches layers and exclusion
-rules on and off. Pressing Solve runs the same selection as the pipeline and updates the metrics panel,
-and since the explorer calls the same \texttt{bgc} functions, the map shows the actual model and not a
-copy of it.
-
-The explorer exists because the ethical content of the model is a parameter, and a parameter is much
-easier to discuss when its effect can be seen on a map than when it is a column in a table.
-Figure~\ref{fig:webapp} also shows the main finding of this report at a glance, since the funded plan
-is a single magenta line through one part of the city and not a distribution across it. Two more
-details are worth noting. The two exclusion rules (large squares and buildings) are independent
-switches, so the effect of each one can be seen separately, and since the explorer must answer in
-seconds while full generation takes tens of minutes, it uses a smaller demo pool built from the 150
-parks with the highest $q_p$, which the interface states so that its numbers are not confused with those
-of the full run.
+The explorer (Figure~\ref{fig:webapp}) shows the network, the 649 green areas and their terminals on
+a real map, with controls for $\alpha$, the budget, $\lambda$, the selection mode (greedy or a
+baseline), the layers and the two exclusion rules. Pressing Solve runs the same \texttt{bgc} selection
+as the pipeline. The explorer exists because a parameter is easier to discuss on a map than in a
+table, and the figure shows the main finding at a glance: the plan is a single magenta line through
+one part of the city. To answer in seconds, it uses a smaller demo pool built from the 150 parks with
+the highest $q_p$, as the interface states.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.88\textwidth]{fig_webapp.png}
-\caption{The explorer after a solve, with the controls for $\alpha$, the budget, $\lambda$, the
-baseline modes, the layers and the two exclusion rules on the left, and the metrics for the current
-plan at the top right. Green shows the 649 green areas, violet the already-green free edges, grey the
-network and magenta the funded corridors (here 10 corridors over 352 edges), while the map tiles are
-hidden so that the model's layers are easier to read.}
+\includegraphics[width=0.85\textwidth]{fig_webapp.png}
+\caption{The explorer after a solve: controls on the left, metrics at the top right. Green shows the
+green areas, violet the already-green free edges, grey the network and magenta the funded corridors
+(10 corridors over 352 edges).}
 \label{fig:webapp}
 \end{figure}
 
@@ -684,80 +509,55 @@ hidden so that the model's layers are easier to read.}
 \section{Limitations}
 \label{sec:limits}
 
-Besides the ethical limits discussed in Section~\ref{sec:ethics}, the project has the following
-technical limits.
+Besides the ethical limits of Section~\ref{sec:ethics}, the project has these technical limits.
 
 \begin{itemize}
-  \item \textbf{The improvement values are placeholders.} $\Delta g$ and $\Delta h$ are configuration
-    constants, not estimates from a thermal model, and they are the same for every edge of a given
-    type, so absolute benefit values have no physical meaning and only comparisons between plans
-    computed with the same values are meaningful.
-  \item \textbf{Cooling does not depend on the added vegetation.} In the original design cooling is a
-    function of the vegetation actually added, while in the implementation $\Delta h$ and $\Delta g$
-    are independent constants and only $\mathrm{micro}(e)$ affects the results.
+  \item \textbf{The improvement values are placeholders.} $\Delta g$ and $\Delta h$ are constants per
+    edge type, not estimates from a thermal model, and cooling does not depend on the vegetation
+    actually added. Absolute benefit values have no physical meaning; only comparisons between plans
+    are meaningful.
   \item \textbf{The pool limits the result.} Both the greedy and the exact check choose from the
-    corridors generated in Phase~1, so the exact check says nothing about routes that were never
-    generated, and since generation is limited to each park's $k$ nearest neighbours and to a few
-    $\theta$ values, the solutions that can be reached are a smaller, unmeasured part of all the
-    possible ones.
-  \item \textbf{The scale and the budgets are small.} The results come from a reduced generation
-    setting (Section~\ref{sec:results-setup}), because a full run takes several hours, and the working
-    budget is 0.5\% of the cost of the whole pool, while the largest one tested is 5\%, where benefit
-    still grows almost linearly with money. These experiments therefore cannot say whether $\alpha$
-    starts to matter with a budget large enough to reach most of the city.
-  \item \textbf{The assignment of edges to areas is approximate.} Each edge is assigned to the area
-    that contains its midpoint, and not to the area that contains most of its length.
-  \item \textbf{The $\gamma$ results were produced after a bug fix.} All other results come from code
-    that has not changed since they were produced, while the $\gamma$ check needed a fix first,
-    because applying the free-edge rule more than once to the same graph left some edges with a wrong
-    cost of zero, but this fix does not change any other result, because every other
-    experiment applies the free-edge rule only once, which the old code already handled correctly.
+    generated corridors, which are limited to each park's $k$ nearest neighbours and a few $\theta$
+    values, so routes that were never generated are not covered.
+  \item \textbf{The scale and the budgets are small.} Generation ran at a reduced scope
+    (Section~\ref{sec:results-setup}), and the working budget is 0.5\% of the cost of the pool (5\%
+    at most), where benefit still grows almost linearly. These experiments cannot say whether
+    $\alpha$ starts to matter with a budget that reaches most of the city.
+  \item \textbf{Edges are assigned to areas by their midpoint}, not by the area that contains most of
+    their length.
+  \item \textbf{The $\gamma$ results were produced after a bug fix.} Applying the free-edge rule more
+    than once to the same graph left some edges with a wrong cost of zero. This was fixed before the
+    $\gamma$ check, and no other result is affected, because every other experiment applies the rule
+    only once.
 \end{itemize}
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-The project set out to make a disagreement between theories of justice measurable, by building one
-planner, expressing the ethical choice as one parameter and observing what changes when that parameter
-moves. The system works, since the pipeline builds real corridors on Bologna's real pedestrian network,
-the selection is within \exactGapPct\% of the exact optimum, and it clearly beats both baselines on its
-objective.
+The project set out to make a disagreement between theories of justice measurable: one planner, one
+ethical parameter, and a careful look at what changes when it moves. The system works: it builds real
+corridors on Bologna's pedestrian network, its selection is within \exactGapPct\% of the exact
+optimum, and it clearly beats both baselines on its objective.
 
-The main finding is that the parameter matters much less than expected: across its whole range,
-$\alpha$ produced \nDistinctPlans{} distinct plans, cost \pofPct\% of the total benefit and did not
-improve any of the inequality measures, and its only effect was to move benefit from \lossNumLosers{}
-area to \lossNumGainers{} other, while what did change those measures was the budget. The reason is
-not a problem in the welfare function but the main design choice of the model, the requirement that
-corridors are connected, which makes the plan a usable walking network but also forces it into a small
-cluster that serves \areasServed{} areas out of \nAreasUsable{}. The only plan that is more equal than
-doing nothing is the heat-greedy baseline, which is also the only plan that does not have to be
-connected, and nobody could walk along it. So the most important ethical choice in this system is not
-the one it was built to show, but the structural choice of what counts as a valid intervention, made
-long before $\alpha$ is set, in a part of the system that does not look like an ethical choice. A tool
-with a fairness parameter suggests to its user that fairness is what the parameter controls, and here
-this was mostly not true, because a planner who raised $\alpha$ and left the budget unchanged would
-have changed almost nothing.
+The parameter, however, matters much less than expected. Across its whole range, $\alpha$ produced
+\nDistinctPlans{} distinct plans, cost \pofPct\% of the total benefit, improved none of the inequality
+measures and only moved benefit from \lossNumLosers{} area to \lossNumGainers{} other, while the
+budget did change those measures. The cause is the connectivity requirement, which makes the plan a
+walkable network but confines it to \areasServed{} of \nAreasUsable{} areas: the only plan more equal
+than doing nothing is the heat-greedy baseline, the only one that is not connected. The $\gamma$ check
+shows the same thing from another side. A technical threshold produces the efficiency--equity
+trade-off that $\alpha$ was built to produce, taking the plan from \gammaAreasMid{} areas to
+\gammaAreasLow{} and the Gini of increments from \gammaGiniMid{} to \gammaGiniLow{}. The parameter
+called ``fairness'' has almost no effect, the decisive one is a threshold in a configuration file, and
+nothing in the system tells the user which is which.
 
-The $\gamma$ check shows the same thing in a second way, and it was the most unexpected result of the
-project. The free-edge threshold is a technical parameter, chosen in Section~\ref{sec:free} for
-practical reasons, and yet changing it produces exactly the trade-off between efficiency and equity
-that $\alpha$ was built to produce and did not, since lowering it takes the plan from \gammaAreasMid{}
-areas to \gammaAreasLow{}, improves the Gini of increments from \gammaGiniMid{} to \gammaGiniLow{} and
-lowers the total benefit. The system therefore has two parameters: one is called ``fairness'', sits in
-the objective function, comes with a philosophical literature and has almost no effect, while the other
-is a threshold in a configuration file and is where the distribution is actually decided, and nothing
-in the system tells the user which is which.
-
-The evaluation also found problems in the system's own ethics. The candidate-edge rule is not only
-unapplied but cannot be applied, since \poolClean{} of $\poolSize$ corridors respect it and
-\nonCandSharePct\% of the working plan's budget pays for work that cannot physically be done. The
-free-edge rule favours areas that are already green, as predicted, with a correlation near
-$\freeCorrTypical$, and two bugs, the missing NDVI value and the shared graph in the $\gamma$ check,
-gave valid-looking but wrong answers without raising any error. None of these problems was visible in
-the objective function, and all of them became visible in the output once there was something
-independent to compare it with. For a system that decides which neighbourhoods get shade, the practical
-lesson is that choosing the right objective is not enough, because the system also needs independent
-checks that can show when its answer is wrong.
+The evaluation also found problems in the system's own ethics. Only \poolClean{} of $\poolSize$
+corridors respect the exclusion rule, so \nonCandSharePct\% of the working plan's budget pays for work
+that cannot be done; the free-edge rule favours areas that are already green (correlation near
+$\freeCorrTypical$); and two bugs gave valid-looking but wrong answers without any error. None of these
+problems was visible in the objective function, and all of them became visible once the output was
+compared with something independent. Choosing the right objective is not enough: a system that
+decides which neighbourhoods get shade also needs independent checks that show when it is wrong.
 
 \section{Reproducibility}
 \label{sec:repro}
@@ -772,28 +572,23 @@ or newer. From the root folder of the repository:
     \texttt{data/outputs/}.
   \item The experiments of Section~\ref{sec:results} are reproduced by four scripts, run in order:
   \begin{itemize}[noitemsep]
-    \item \texttt{report\_stage1\_pool.py} builds the graph and the corridor pool, which takes about 40
-      minutes at the reduced scope, and caches the result so that the other stages can be rerun
-      quickly.
+    \item \texttt{report\_stage1\_pool.py} builds and caches the graph and the corridor pool (about
+      40 minutes at the reduced scope).
     \item \texttt{report\_stage2\_analysis.py} runs the sweeps, the baselines and the exact check, and
-      writes the CSV files, the figures and the \LaTeX{} tables.
+      writes the CSV files, figures and \LaTeX{} tables.
     \item \texttt{report\_stage3\_budget\_map.py} produces the budget map and the free-edge
       correlation.
     \item \texttt{report\_stage4\_gamma.py} regenerates the pool at the other two $\gamma$
-      percentiles, and it is the slowest stage, because a new $\gamma$ needs a new Phase~1 run.
+      percentiles, the slowest stage.
   \end{itemize}
   \item \texttt{python webapp/app.py} starts the explorer on \texttt{localhost:5050}.
 \end{enumerate}
 
-\noindent On the first run, the street graph and the building footprints are downloaded from
-OpenStreetMap and cached under \texttt{data/}, while the external datasets are in
-\texttt{data/external/} and every parameter of every run is in \texttt{config.yaml}.
-
-Every number that Section~\ref{sec:results} quotes, in tables and in the text, is read into this
-document from \texttt{data/outputs/} and not typed by hand: the report stages write three macro files
-that the \LaTeX{} source loads, and a macro that no run has produced appears as a visible
-\textbf{??} instead of an old value. So after rerunning the scripts and recompiling, the text is
-updated together with the tables, and the report cannot drift away from its own data.
+\noindent The street graph and building footprints are downloaded from OpenStreetMap on the first run
+and cached under \texttt{data/}, and the external datasets are in \texttt{data/external/}. Every number
+in Section~\ref{sec:results} is read into this document from macro files that the report stages write
+to \texttt{data/outputs/}, so the text cannot drift from the data; a value that no run has produced
+appears as \textbf{??}.
 
 \begin{thebibliography}{99}
 \small
@@ -808,9 +603,6 @@ neighbourhoods: Introducing the 3--30--300 rule''. Journal of Forestry Research 
 \appendix
 
 \section{Phase 3: budgeted greedy selection}
-
-Algorithm~\ref{alg:greedy} gives the pseudocode of the selection step described in
-Section~\ref{sec:phase3}.
 
 \begin{algorithm}[H]
 \caption{Phase 3: budgeted greedy selection}
